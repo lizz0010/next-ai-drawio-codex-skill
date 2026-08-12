@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+const text = (file) => readFile(file, "utf8");
+const json = async (file) => JSON.parse(await text(file));
+
+test("repo marketplace exposes the root plugin with explicit policy", async () => {
+  const marketplace = await json(".agents/plugins/marketplace.json");
+  const [entry] = marketplace.plugins;
+
+  assert.equal(marketplace.name, "next-ai-drawio");
+  assert.equal(entry.name, "drawio-diagram-designer");
+  assert.deepEqual(entry.source, { source: "local", path: "./" });
+  assert.deepEqual(entry.policy, {
+    installation: "AVAILABLE",
+    authentication: "ON_INSTALL",
+  });
+  assert.equal(entry.category, "Productivity");
+});
+
+test("English and Chinese READMEs contain install, use, validation, and limitations", async () => {
+  const [english, chinese] = await Promise.all([
+    text("README.md"),
+    text("README.zh-CN.md"),
+  ]);
+
+  for (const readme of [english, chinese]) {
+    assert.match(
+      readme,
+      /codex plugin marketplace add lizz0010\/next-ai-drawio-codex-skill --ref v0\.1\.0/,
+    );
+    assert.match(readme, /Node\.js 18/i);
+    assert.match(readme, /@next-ai-drawio\/mcp-server@0\.2\.3/);
+    assert.match(readme, /npm test/);
+    assert.match(readme, /validate-drawio\.mjs/);
+    assert.match(readme, /restart|重启/i);
+    assert.match(readme, /unofficial|非官方/i);
+  }
+  assert.doesNotMatch(english, /under development/i);
+  assert.doesNotMatch(chinese, /开发中/);
+});
+
+test("repository includes contribution, security, CI, and release metadata", async () => {
+  const [contributing, security, workflow, packageJson] = await Promise.all([
+    text("CONTRIBUTING.md"),
+    text("SECURITY.md"),
+    text(".github/workflows/ci.yml"),
+    json("package.json"),
+  ]);
+
+  assert.match(contributing, /npm test/);
+  assert.match(contributing, /template|catalog/i);
+  assert.match(security, /private|privately/i);
+  assert.match(workflow, /npm test/);
+  assert.match(workflow, /validate:catalog/);
+  assert.equal(packageJson.version, "0.1.0");
+  assert.equal(packageJson.engines.node, ">=18");
+});
+
+async function filesUnder(directory) {
+  const result = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    if ([".git", "node_modules", "coverage"].includes(entry.name)) continue;
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) result.push(...(await filesUnder(fullPath)));
+    else result.push(fullPath);
+  }
+  return result;
+}
+
+test("repository contains no obvious committed credentials or placeholders", async () => {
+  const patterns = [
+    ["ghp", "_"].join(""),
+    ["github", "_pat_"].join(""),
+    ["sk", "-proj-"].join(""),
+    ["AKIA", "IOSFODNN7EXAMPLE"].join(""),
+    ["[", "TODO:"].join(""),
+  ];
+  const offenders = [];
+
+  for (const file of await filesUnder(".")) {
+    const content = await text(file);
+    for (const pattern of patterns) {
+      if (content.includes(pattern)) offenders.push(`${file}: ${pattern}`);
+    }
+  }
+
+  assert.deepEqual(offenders, []);
+});

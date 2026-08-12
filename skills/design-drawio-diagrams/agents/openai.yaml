@@ -1,0 +1,14 @@
+interface:
+  display_name: "Draw.io Diagram Designer"
+  short_description: "Recommend, create, and safely edit Draw.io diagrams"
+  brand_color: "#3B82F6"
+  default_prompt: "Use $design-drawio-diagrams to recommend a suitable template and create an editable diagram."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "drawio"
+      description: "Next AI Draw.io MCP server for live preview, editing, pages, and export"
+
+policy:
+  allow_implicit_invocation: true
