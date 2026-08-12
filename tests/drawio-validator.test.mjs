@@ -173,3 +173,60 @@ test("Draw.io validator rejects duplicate page IDs", () => {
   assert.equal(report.valid, false);
   assert.ok(report.errors.some(({ code }) => code === "duplicate-page-id"));
 });
+
+test("Draw.io validator bounds compressed page decompression", () => {
+  const model = `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><!--${"x".repeat(2048)}--></root></mxGraphModel>`;
+  const payload = deflateRawSync(encodeURIComponent(model)).toString("base64");
+  const report = validateDrawio(
+    `<mxfile><diagram id="oversized">${payload}</diagram></mxfile>`,
+    { limits: { maxCompressedBytes: 1024, maxDecompressedBytes: 512 } },
+  );
+
+  assert.equal(report.valid, false);
+  assert.ok(
+    report.errors.some(
+      ({ code, message }) =>
+        code === "unreadable-diagram" && /size limit/i.test(message),
+    ),
+  );
+});
+
+test("Draw.io validator rejects root parents and cyclic parent hierarchies", () => {
+  const rootCycle = validateDrawio(
+    '<mxGraphModel><root><mxCell id="0" parent="1"/><mxCell id="1" parent="0"/></root></mxGraphModel>',
+  );
+  assert.equal(rootCycle.valid, false);
+  assert.ok(rootCycle.errors.some(({ code }) => code === "invalid-page-root"));
+
+  const nestedCycle = validateDrawio(`<mxGraphModel><root>
+    <mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="a" vertex="1" parent="b"><mxGeometry x="1" y="1" width="10" height="10" as="geometry"/></mxCell>
+    <mxCell id="b" vertex="1" parent="a"><mxGeometry x="20" y="1" width="10" height="10" as="geometry"/></mxCell>
+  </root></mxGraphModel>`);
+  assert.equal(nestedCycle.valid, false);
+  assert.ok(nestedCycle.errors.some(({ code }) => code === "cyclic-parent"));
+});
+
+test("Draw.io validator rejects invalid edge and waypoint coordinates", () => {
+  const report = validateDrawio(`<mxGraphModel><root>
+    <mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="a" vertex="1" parent="1"><mxGeometry x="1" y="1" width="10" height="10" as="geometry"/></mxCell>
+    <mxCell id="b" vertex="1" parent="1"><mxGeometry x="30" y="1" width="10" height="10" as="geometry"/></mxCell>
+    <mxCell id="edge" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="NaN" y="20"/></Array></mxGeometry></mxCell>
+  </root></mxGraphModel>`);
+
+  assert.equal(report.valid, false);
+  assert.ok(report.errors.some(({ code }) => code === "invalid-edge-geometry"));
+});
+
+test("Draw.io validator decodes decimal and hexadecimal numeric XML references", () => {
+  const numericIds = validateDrawio(
+    '<mxGraphModel><root><mxCell id="&#48;"/><mxCell id="&#x31;" parent="&#48;"/></root></mxGraphModel>',
+  );
+  assert.equal(numericIds.valid, true);
+
+  const numericModel = validateDrawio(
+    '<mxfile><diagram id="numeric">&#60;mxGraphModel&#62;&#60;root&#62;&#60;mxCell id=&quot;0&quot;/&#62;&#60;mxCell id=&quot;1&quot; parent=&quot;0&quot;/&#62;&#60;/root&#62;&#60;/mxGraphModel&#62;</diagram></mxfile>',
+  );
+  assert.equal(numericModel.valid, true);
+});

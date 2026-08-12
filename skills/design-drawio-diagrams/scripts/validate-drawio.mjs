@@ -7,8 +7,36 @@ import { inflateRawSync } from "node:zlib";
 
 const scriptPath = fileURLToPath(import.meta.url);
 
+export const DEFAULT_DRAWIO_LIMITS = Object.freeze({
+  maxCompressedBytes: 8 * 1024 * 1024,
+  maxDecompressedBytes: 32 * 1024 * 1024,
+});
+
+function validXmlCodePoint(codePoint) {
+  return (
+    codePoint === 0x9 ||
+    codePoint === 0xa ||
+    codePoint === 0xd ||
+    (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
+    (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
+    (codePoint >= 0x10000 && codePoint <= 0x10ffff)
+  );
+}
+
 function decodeEntities(value = "") {
   return value
+    .replace(/&#(\d+);/g, (entity, decimal) => {
+      const codePoint = Number.parseInt(decimal, 10);
+      return validXmlCodePoint(codePoint)
+        ? String.fromCodePoint(codePoint)
+        : entity;
+    })
+    .replace(/&#[xX]([0-9a-fA-F]+);/g, (entity, hexadecimal) => {
+      const codePoint = Number.parseInt(hexadecimal, 16);
+      return validXmlCodePoint(codePoint)
+        ? String.fromCodePoint(codePoint)
+        : entity;
+    })
     .replaceAll("&quot;", '"')
     .replaceAll("&apos;", "'")
     .replaceAll("&lt;", "<")
@@ -40,6 +68,15 @@ function validEntityReferences(value) {
       .slice(start)
       .match(/^&(amp|lt|gt|quot|apos|#\d+|#[xX][0-9a-fA-F]+);/);
     if (!entity) return false;
+    if (entity[1].startsWith("#")) {
+      const numeric = entity[1].slice(1);
+      const hexadecimal = /^[xX]/.test(numeric);
+      const codePoint = Number.parseInt(
+        hexadecimal ? numeric.slice(1) : numeric,
+        hexadecimal ? 16 : 10,
+      );
+      if (!validXmlCodePoint(codePoint)) return false;
+    }
     cursor = start + entity[0].length;
   }
   return true;
@@ -201,17 +238,36 @@ function inspectXmlNesting(xml) {
   return { valid: true, rootName, tokens };
 }
 
-function decodeDiagramPayload(body) {
+function decodeDiagramPayload(body, limits) {
   const trimmed = body.trim();
   if (trimmed.startsWith("<mxGraphModel")) return trimmed;
-  if (trimmed.startsWith("&lt;mxGraphModel")) return decodeEntities(trimmed);
   const payload = decodeEntities(trimmed);
-  const bytes = Buffer.from(payload.replace(/\s+/g, ""), "base64");
-  const encoded = inflateRawSync(bytes).toString("utf8");
+  if (payload.startsWith("<mxGraphModel")) return payload;
+  const normalized = payload.replace(/\s+/g, "");
+  const maximumEncodedLength =
+    Math.ceil(limits.maxCompressedBytes / 3) * 4 + 4;
+  if (normalized.length > maximumEncodedLength) {
+    throw new Error("Compressed diagram exceeds the configured size limit");
+  }
+  const bytes = Buffer.from(normalized, "base64");
+  if (bytes.length > limits.maxCompressedBytes) {
+    throw new Error("Compressed diagram exceeds the configured size limit");
+  }
+  let encoded;
+  try {
+    encoded = inflateRawSync(bytes, {
+      maxOutputLength: limits.maxDecompressedBytes,
+    }).toString("utf8");
+  } catch (error) {
+    if (error?.code === "ERR_BUFFER_TOO_LARGE") {
+      throw new Error("Decompressed diagram exceeds the configured size limit");
+    }
+    throw error;
+  }
   return decodeURIComponent(encoded);
 }
 
-function extractPages(xml, errors) {
+function extractPages(xml, errors, limits) {
   const source = xml.trim();
   const document = inspectXmlNesting(source);
   if (!document.valid) {
@@ -257,7 +313,7 @@ function extractPages(xml, errors) {
     }
     try {
       const body = source.slice(diagram.openEnd, diagram.closeStart);
-      const model = decodeDiagramPayload(body);
+      const model = decodeDiagramPayload(body, limits);
       const decoded = inspectXmlNesting(model);
       if (!decoded.valid || decoded.rootName !== "mxGraphModel") {
         throw new Error(decoded.message ?? "decoded page is not an mxGraphModel");
@@ -287,6 +343,15 @@ function extractPages(xml, errors) {
 
 function parseCells(document, rootToken) {
   const cells = [];
+  const isDescendantOf = (token, ancestorIndex) => {
+    let parentIndex = token.parentIndex;
+    while (parentIndex !== null) {
+      if (parentIndex === ancestorIndex) return true;
+      parentIndex = document.tokens[parentIndex]?.parentIndex ?? null;
+    }
+    return false;
+  };
+
   for (const token of document.tokens) {
     if (token.name !== "mxCell") continue;
     const parent = document.tokens[token.parentIndex];
@@ -310,6 +375,15 @@ function parseCells(document, rootToken) {
       value:
         token.attrs.value ?? wrapper?.attrs.label ?? wrapper?.attrs.value,
       geometry: geometry?.attrs ?? null,
+      points: geometry
+        ? document.tokens
+            .filter(
+              (candidate) =>
+                candidate.name === "mxPoint" &&
+                isDescendantOf(candidate, geometry.index),
+            )
+            .map(({ attrs }) => attrs)
+        : [],
     });
   }
   return cells;
@@ -374,12 +448,43 @@ function inspectPage(page, report) {
     }
   }
 
-  if (!byId.has("0") || !byId.has("1") || byId.get("1")?.parent !== "0") {
+  if (
+    !byId.has("0") ||
+    byId.get("0")?.parent !== undefined ||
+    !byId.has("1") ||
+    byId.get("1")?.parent !== "0"
+  ) {
     report.errors.push({
       code: "invalid-page-root",
       pageId: page.id,
       message: "Each page requires root cell 0 and layer cell 1 with parent 0",
     });
+  }
+
+  const reportedCycles = new Set();
+  for (const cell of byId.values()) {
+    const positions = new Map();
+    const chain = [];
+    let currentId = cell.id;
+    while (currentId !== undefined && byId.has(currentId)) {
+      if (positions.has(currentId)) {
+        const cycle = chain.slice(positions.get(currentId));
+        const cycleKey = [...cycle].sort().join("\0");
+        if (!reportedCycles.has(cycleKey)) {
+          reportedCycles.add(cycleKey);
+          report.errors.push({
+            code: "cyclic-parent",
+            pageId: page.id,
+            cellIds: cycle,
+            message: `Cyclic parent hierarchy: ${cycle.join(" -> ")}`,
+          });
+        }
+        break;
+      }
+      positions.set(currentId, chain.length);
+      chain.push(currentId);
+      currentId = byId.get(currentId)?.parent;
+    }
   }
 
   const vertices = [];
@@ -409,6 +514,26 @@ function inspectPage(page, report) {
         message: "Vertex and edge cells require mxGeometry",
       });
       continue;
+    }
+    if (isEdge && cell.geometry) {
+      const geometryCoordinates = ["x", "y", "width", "height"]
+        .filter((key) => cell.geometry[key] !== undefined)
+        .map((key) => number(cell.geometry[key]));
+      const invalidPoint = cell.points.some(
+        (point) =>
+          point.x === undefined ||
+          point.y === undefined ||
+          Number.isNaN(number(point.x)) ||
+          Number.isNaN(number(point.y)),
+      );
+      if (geometryCoordinates.some(Number.isNaN) || invalidPoint) {
+        report.errors.push({
+          code: "invalid-edge-geometry",
+          pageId: page.id,
+          cellId: cell.id,
+          message: "Edge geometry and waypoint coordinates must be finite",
+        });
+      }
     }
     if (!isVertex || !cell.geometry) continue;
 
@@ -492,7 +617,7 @@ function inspectPage(page, report) {
   report.stats.edges += edgeCount;
 }
 
-export function validateDrawio(xml) {
+export function validateDrawio(xml, { limits = DEFAULT_DRAWIO_LIMITS } = {}) {
   const report = {
     valid: false,
     errors: [],
@@ -507,7 +632,18 @@ export function validateDrawio(xml) {
     return report;
   }
 
-  const pages = extractPages(xml, report.errors);
+  const effectiveLimits = {
+    maxCompressedBytes:
+      Number.isFinite(limits?.maxCompressedBytes) && limits.maxCompressedBytes > 0
+        ? limits.maxCompressedBytes
+        : DEFAULT_DRAWIO_LIMITS.maxCompressedBytes,
+    maxDecompressedBytes:
+      Number.isFinite(limits?.maxDecompressedBytes) &&
+      limits.maxDecompressedBytes > 0
+        ? limits.maxDecompressedBytes
+        : DEFAULT_DRAWIO_LIMITS.maxDecompressedBytes,
+  };
+  const pages = extractPages(xml, report.errors, effectiveLimits);
   report.stats.pages = pages.length;
   for (const page of pages) inspectPage(page, report);
   report.valid = report.errors.length === 0;
