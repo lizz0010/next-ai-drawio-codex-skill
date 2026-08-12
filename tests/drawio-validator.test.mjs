@@ -235,7 +235,7 @@ test("Draw.io validator enforces an aggregate decompression budget", () => {
   const model = `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><!--${"x".repeat(600)}--></root></mxGraphModel>`;
   const payload = deflateRawSync(encodeURIComponent(model)).toString("base64");
   const report = validateDrawio(
-    `<mxfile><diagram id="one">${payload}</diagram><diagram id="two">${payload}</diagram></mxfile>`,
+    `<mxfile><diagram id="one">${payload}</diagram><diagram id="two">${payload}</diagram><diagram id="three">${payload}</diagram></mxfile>`,
     {
       limits: {
         maxCompressedBytes: 1024,
@@ -246,14 +246,13 @@ test("Draw.io validator enforces an aggregate decompression budget", () => {
   );
 
   assert.equal(report.valid, false);
-  assert.ok(
-    report.errors.some(
-      ({ code, pageId, message }) =>
-        code === "unreadable-diagram" &&
-        pageId === "two" &&
-        /size limit/i.test(message),
-    ),
+  const sizeErrors = report.errors.filter(
+    ({ code, message }) =>
+      code === "unreadable-diagram" && /size limit/i.test(message),
   );
+  assert.equal(sizeErrors.length, 1);
+  assert.equal(sizeErrors[0].pageId, "two");
+  assert.equal(report.stats.pages, 1);
 });
 
 test("Draw.io validator treats omitted mxPoint axes as zero", () => {

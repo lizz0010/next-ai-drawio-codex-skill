@@ -13,6 +13,13 @@ export const DEFAULT_DRAWIO_LIMITS = Object.freeze({
   maxTotalDecompressedBytes: 64 * 1024 * 1024,
 });
 
+class DiagramSizeLimitError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "DiagramSizeLimitError";
+  }
+}
+
 function validXmlCodePoint(codePoint) {
   return (
     codePoint === 0x9 ||
@@ -244,7 +251,9 @@ function decodeDiagramPayload(body, limits) {
   if (trimmed.startsWith("<mxGraphModel")) {
     const decodedBytes = Buffer.byteLength(trimmed, "utf8");
     if (decodedBytes > limits.maxDecompressedBytes) {
-      throw new Error("Diagram page exceeds the configured size limit");
+      throw new DiagramSizeLimitError(
+        "Diagram page exceeds the configured size limit",
+      );
     }
     return { model: trimmed, decodedBytes };
   }
@@ -252,7 +261,9 @@ function decodeDiagramPayload(body, limits) {
   if (payload.startsWith("<mxGraphModel")) {
     const decodedBytes = Buffer.byteLength(payload, "utf8");
     if (decodedBytes > limits.maxDecompressedBytes) {
-      throw new Error("Diagram page exceeds the configured size limit");
+      throw new DiagramSizeLimitError(
+        "Diagram page exceeds the configured size limit",
+      );
     }
     return { model: payload, decodedBytes };
   }
@@ -260,11 +271,15 @@ function decodeDiagramPayload(body, limits) {
   const maximumEncodedLength =
     Math.ceil(limits.maxCompressedBytes / 3) * 4 + 4;
   if (normalized.length > maximumEncodedLength) {
-    throw new Error("Compressed diagram exceeds the configured size limit");
+    throw new DiagramSizeLimitError(
+      "Compressed diagram exceeds the configured size limit",
+    );
   }
   const bytes = Buffer.from(normalized, "base64");
   if (bytes.length > limits.maxCompressedBytes) {
-    throw new Error("Compressed diagram exceeds the configured size limit");
+    throw new DiagramSizeLimitError(
+      "Compressed diagram exceeds the configured size limit",
+    );
   }
   let encoded;
   try {
@@ -273,7 +288,9 @@ function decodeDiagramPayload(body, limits) {
     }).toString("utf8");
   } catch (error) {
     if (error?.code === "ERR_BUFFER_TOO_LARGE") {
-      throw new Error("Decompressed diagram exceeds the configured size limit");
+      throw new DiagramSizeLimitError(
+        "Decompressed diagram exceeds the configured size limit",
+      );
     }
     throw error;
   }
@@ -342,7 +359,9 @@ function extractPages(xml, errors, limits) {
       const remainingBytes =
         limits.maxTotalDecompressedBytes - totalDecodedBytes;
       if (remainingBytes <= 0) {
-        throw new Error("Diagram document exceeds the configured size limit");
+        throw new DiagramSizeLimitError(
+          "Diagram document exceeds the configured size limit",
+        );
       }
       const decodedPayload = decodeDiagramPayload(body, {
         ...limits,
@@ -369,6 +388,7 @@ function extractPages(xml, errors, limits) {
         pageId,
         message: `Could not decode diagram page: ${error.message}`,
       });
+      if (error instanceof DiagramSizeLimitError) break;
     }
   }
   if (pages.length === 0 && errors.length === 0) {
