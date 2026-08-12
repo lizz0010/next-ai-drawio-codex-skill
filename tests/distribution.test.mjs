@@ -50,11 +50,10 @@ test("repository includes contribution, security, CI, and release metadata", asy
     json("package.json"),
   ]);
 
-  assert.match(contributing, /npm test/);
+  assert.match(contributing, /npm run check/);
   assert.match(contributing, /template|catalog/i);
   assert.match(security, /private|privately/i);
-  assert.match(workflow, /npm test/);
-  assert.match(workflow, /validate:catalog/);
+  assert.match(workflow, /npm run check/);
   assert.equal(packageJson.version, "0.1.0");
   assert.equal(packageJson.engines.node, ">=18");
 });

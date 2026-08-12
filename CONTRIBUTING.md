@@ -11,8 +11,7 @@ Thanks for helping improve this unofficial community project.
 5. Run:
 
 ```text
-npm test
-npm run validate:catalog
+npm run check
 ```
 
 For a release candidate on Windows, run `npm run smoke:mcp` and `npm run e2e:mcp`. The E2E command opens the live preview and writes ignored test artifacts under `diagrams/`.

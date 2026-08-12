@@ -23,6 +23,4 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - name: Run automated tests
-        run: npm test
-      - name: Validate template catalog
-        run: npm run validate:catalog
+        run: npm run check
