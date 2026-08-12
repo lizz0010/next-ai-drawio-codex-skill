@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The project follows a simple versioned release-note format; unreleased work stays at the top until it is included in a release.
 
-## [Unreleased]
+## [0.2.0] - 2026-08-13
 
 ### Changed
 
@@ -24,5 +24,5 @@ All notable changes to this project are documented here. The project follows a s
 - Optional Next AI Draw.io MCP integration for browser preview and manual editing.
 - GitHub Actions coverage for Node.js 18, 20, and 24.
 
-[Unreleased]: https://github.com/lizz0010/next-ai-drawio-codex-skill/compare/v0.1.0...HEAD
+[0.2.0]: https://github.com/lizz0010/next-ai-drawio-codex-skill/releases/tag/v0.2.0
 [0.1.0]: https://github.com/lizz0010/next-ai-drawio-codex-skill/releases/tag/v0.1.0

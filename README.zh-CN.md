@@ -28,7 +28,7 @@
 将本仓库作为 Codex 插件市场来源，并固定到当前版本：
 
 ```powershell
-codex plugin marketplace add lizz0010/next-ai-drawio-codex-skill --ref v0.1.0
+codex plugin marketplace add lizz0010/next-ai-drawio-codex-skill --ref v0.2.0
 ```
 
 重启 ChatGPT 桌面应用，打开插件目录，选择 **Next AI Draw.io Community**，安装 **Draw.io Diagram Designer**。安装后新建对话，让 Skill 和 MCP 工具完成加载。

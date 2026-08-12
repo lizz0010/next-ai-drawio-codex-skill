@@ -1,6 +1,6 @@
 {
   "name": "drawio-diagram-designer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Guided Draw.io diagram design with template recommendations, safe editing, and validation.",
   "author": {
     "name": "lizz0010",
@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "Draw.io Diagram Designer",
     "shortDescription": "Guided diagram design and safe Draw.io editing",
-    "longDescription": "Recommend a suitable diagram structure and style, clarify the content, preview it through Next AI Draw.io, and validate the editable result.",
+    "longDescription": "Recommend a suitable diagram structure and style, generate and validate the editable result directly in Codex, and preview it through Next AI Draw.io when requested.",
     "developerName": "lizz0010",
     "category": "Productivity",
     "capabilities": [

@@ -9,7 +9,7 @@ test("plugin manifest exposes the pinned Draw.io MCP and the diagram skill", asy
   const mcp = await readJson(".mcp.json");
 
   assert.equal(plugin.name, "drawio-diagram-designer");
-  assert.equal(plugin.version, "0.1.0");
+  assert.equal(plugin.version, "0.2.0");
   assert.equal(plugin.license, "Apache-2.0");
   assert.equal(plugin.skills, "./skills/");
   assert.equal(plugin.mcpServers, "./.mcp.json");

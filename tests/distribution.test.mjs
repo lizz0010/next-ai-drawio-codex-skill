@@ -29,7 +29,7 @@ test("English and Chinese READMEs contain install, use, validation, and limitati
   for (const readme of [english, chinese]) {
     assert.match(
       readme,
-      /codex plugin marketplace add lizz0010\/next-ai-drawio-codex-skill --ref v0\.1\.0/,
+      /codex plugin marketplace add lizz0010\/next-ai-drawio-codex-skill --ref v0\.2\.0/,
     );
     assert.match(readme, /Node\.js 18/i);
     assert.match(readme, /@next-ai-drawio\/mcp-server@0\.2\.3/);
@@ -53,7 +53,7 @@ test("README and changelog expose version-by-version release notes", async () =>
 
   assert.match(english, /Version history/i);
   assert.match(chinese, /版本更新记录/);
-  assert.match(changelog, /\[Unreleased\]/i);
+  assert.match(changelog, /\[0\.2\.0\]/i);
   assert.match(changelog, /v0\.1\.0/);
   assert.match(changelog, /Codex-only|Codex direct/i);
 });
@@ -70,7 +70,7 @@ test("repository includes contribution, security, CI, and release metadata", asy
   assert.match(contributing, /template|catalog/i);
   assert.match(security, /private|privately/i);
   assert.match(workflow, /npm run check/);
-  assert.equal(packageJson.version, "0.1.0");
+  assert.equal(packageJson.version, "0.2.0");
   assert.equal(packageJson.engines.node, ">=18");
 });
 

@@ -28,7 +28,7 @@ An unofficial community Codex plugin that adds guided template selection, requir
 Add the repository as a Codex marketplace source, pinned to this release:
 
 ```powershell
-codex plugin marketplace add lizz0010/next-ai-drawio-codex-skill --ref v0.1.0
+codex plugin marketplace add lizz0010/next-ai-drawio-codex-skill --ref v0.2.0
 ```
 
 Restart the ChatGPT desktop app, open the Plugins Directory, select **Next AI Draw.io Community**, and install **Draw.io Diagram Designer**. Start a new thread after installation so the skill and MCP tools are loaded.
