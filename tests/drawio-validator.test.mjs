@@ -230,3 +230,40 @@ test("Draw.io validator decodes decimal and hexadecimal numeric XML references",
   );
   assert.equal(numericModel.valid, true);
 });
+
+test("Draw.io validator enforces an aggregate decompression budget", () => {
+  const model = `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><!--${"x".repeat(600)}--></root></mxGraphModel>`;
+  const payload = deflateRawSync(encodeURIComponent(model)).toString("base64");
+  const report = validateDrawio(
+    `<mxfile><diagram id="one">${payload}</diagram><diagram id="two">${payload}</diagram></mxfile>`,
+    {
+      limits: {
+        maxCompressedBytes: 1024,
+        maxDecompressedBytes: 1024,
+        maxTotalDecompressedBytes: 1200,
+      },
+    },
+  );
+
+  assert.equal(report.valid, false);
+  assert.ok(
+    report.errors.some(
+      ({ code, pageId, message }) =>
+        code === "unreadable-diagram" &&
+        pageId === "two" &&
+        /size limit/i.test(message),
+    ),
+  );
+});
+
+test("Draw.io validator treats omitted mxPoint axes as zero", () => {
+  const report = validateDrawio(`<mxGraphModel><root>
+    <mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="a" vertex="1" parent="1"><mxGeometry x="1" y="1" width="10" height="10" as="geometry"/></mxCell>
+    <mxCell id="b" vertex="1" parent="1"><mxGeometry x="30" y="1" width="10" height="10" as="geometry"/></mxCell>
+    <mxCell id="edge" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"><mxPoint y="-4" as="offset"/></mxGeometry></mxCell>
+  </root></mxGraphModel>`);
+
+  assert.equal(report.valid, true);
+  assert.deepEqual(report.errors, []);
+});

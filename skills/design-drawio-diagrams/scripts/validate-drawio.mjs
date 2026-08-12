@@ -10,6 +10,7 @@ const scriptPath = fileURLToPath(import.meta.url);
 export const DEFAULT_DRAWIO_LIMITS = Object.freeze({
   maxCompressedBytes: 8 * 1024 * 1024,
   maxDecompressedBytes: 32 * 1024 * 1024,
+  maxTotalDecompressedBytes: 64 * 1024 * 1024,
 });
 
 function validXmlCodePoint(codePoint) {
@@ -240,9 +241,21 @@ function inspectXmlNesting(xml) {
 
 function decodeDiagramPayload(body, limits) {
   const trimmed = body.trim();
-  if (trimmed.startsWith("<mxGraphModel")) return trimmed;
+  if (trimmed.startsWith("<mxGraphModel")) {
+    const decodedBytes = Buffer.byteLength(trimmed, "utf8");
+    if (decodedBytes > limits.maxDecompressedBytes) {
+      throw new Error("Diagram page exceeds the configured size limit");
+    }
+    return { model: trimmed, decodedBytes };
+  }
   const payload = decodeEntities(trimmed);
-  if (payload.startsWith("<mxGraphModel")) return payload;
+  if (payload.startsWith("<mxGraphModel")) {
+    const decodedBytes = Buffer.byteLength(payload, "utf8");
+    if (decodedBytes > limits.maxDecompressedBytes) {
+      throw new Error("Diagram page exceeds the configured size limit");
+    }
+    return { model: payload, decodedBytes };
+  }
   const normalized = payload.replace(/\s+/g, "");
   const maximumEncodedLength =
     Math.ceil(limits.maxCompressedBytes / 3) * 4 + 4;
@@ -264,7 +277,10 @@ function decodeDiagramPayload(body, limits) {
     }
     throw error;
   }
-  return decodeURIComponent(encoded);
+  return {
+    model: decodeURIComponent(encoded),
+    decodedBytes: Buffer.byteLength(encoded, "utf8"),
+  };
 }
 
 function extractPages(xml, errors, limits) {
@@ -275,6 +291,15 @@ function extractPages(xml, errors, limits) {
     return [];
   }
   if (document.rootName === "mxGraphModel") {
+    const decodedBytes = Buffer.byteLength(source, "utf8");
+    if (decodedBytes > limits.maxTotalDecompressedBytes) {
+      errors.push({
+        code: "unreadable-diagram",
+        pageId: "page-1",
+        message: "Diagram document exceeds the configured size limit",
+      });
+      return [];
+    }
     return [
       {
         id: "page-1",
@@ -293,6 +318,7 @@ function extractPages(xml, errors, limits) {
   }
 
   const pages = [];
+  let totalDecodedBytes = 0;
   const pageIds = new Set();
   const rootToken = document.tokens.find(({ parentIndex }) => parentIndex === null);
   const diagramTokens = document.tokens.filter(
@@ -313,7 +339,20 @@ function extractPages(xml, errors, limits) {
     }
     try {
       const body = source.slice(diagram.openEnd, diagram.closeStart);
-      const model = decodeDiagramPayload(body, limits);
+      const remainingBytes =
+        limits.maxTotalDecompressedBytes - totalDecodedBytes;
+      if (remainingBytes <= 0) {
+        throw new Error("Diagram document exceeds the configured size limit");
+      }
+      const decodedPayload = decodeDiagramPayload(body, {
+        ...limits,
+        maxDecompressedBytes: Math.min(
+          limits.maxDecompressedBytes,
+          remainingBytes,
+        ),
+      });
+      const { model } = decodedPayload;
+      totalDecodedBytes += decodedPayload.decodedBytes;
       const decoded = inspectXmlNesting(model);
       if (!decoded.valid || decoded.rootName !== "mxGraphModel") {
         throw new Error(decoded.message ?? "decoded page is not an mxGraphModel");
@@ -521,10 +560,10 @@ function inspectPage(page, report) {
         .map((key) => number(cell.geometry[key]));
       const invalidPoint = cell.points.some(
         (point) =>
-          point.x === undefined ||
-          point.y === undefined ||
-          Number.isNaN(number(point.x)) ||
-          Number.isNaN(number(point.y)),
+          ["x", "y"].some(
+            (key) =>
+              point[key] !== undefined && Number.isNaN(number(point[key])),
+          ),
       );
       if (geometryCoordinates.some(Number.isNaN) || invalidPoint) {
         report.errors.push({
@@ -642,6 +681,11 @@ export function validateDrawio(xml, { limits = DEFAULT_DRAWIO_LIMITS } = {}) {
       limits.maxDecompressedBytes > 0
         ? limits.maxDecompressedBytes
         : DEFAULT_DRAWIO_LIMITS.maxDecompressedBytes,
+    maxTotalDecompressedBytes:
+      Number.isFinite(limits?.maxTotalDecompressedBytes) &&
+      limits.maxTotalDecompressedBytes > 0
+        ? limits.maxTotalDecompressedBytes
+        : DEFAULT_DRAWIO_LIMITS.maxTotalDecompressedBytes,
   };
   const pages = extractPages(xml, report.errors, effectiveLimits);
   report.stats.pages = pages.length;
