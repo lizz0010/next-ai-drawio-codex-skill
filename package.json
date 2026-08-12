@@ -1,0 +1,23 @@
+{
+  "name": "next-ai-drawio-codex-skill",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unofficial Codex plugin for guided Draw.io diagram design with Next AI Draw.io MCP.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1",
+    "validate:catalog": "node skills/design-drawio-diagrams/scripts/validate-catalog.mjs",
+    "smoke:mcp": "node tests/mcp-tools-smoke.mjs",
+    "e2e:mcp": "node tests/mcp-e2e.mjs",
+    "check": "npm test && npm run validate:catalog"
+  },
+  "license": "Apache-2.0",
+  "author": "lizz0010",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lizz0010/next-ai-drawio-codex-skill.git"
+  }
+}

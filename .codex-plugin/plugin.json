@@ -1,0 +1,39 @@
+{
+  "name": "drawio-diagram-designer",
+  "version": "0.1.0",
+  "description": "Guided Draw.io diagram design with template recommendations, safe editing, and validation.",
+  "author": {
+    "name": "lizz0010",
+    "url": "https://github.com/lizz0010"
+  },
+  "homepage": "https://github.com/lizz0010/next-ai-drawio-codex-skill#readme",
+  "repository": "https://github.com/lizz0010/next-ai-drawio-codex-skill",
+  "license": "Apache-2.0",
+  "keywords": [
+    "drawio",
+    "diagrams",
+    "architecture",
+    "flowchart",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Draw.io Diagram Designer",
+    "shortDescription": "Guided diagram design and safe Draw.io editing",
+    "longDescription": "Recommend a suitable diagram structure and style, clarify the content, preview it through Next AI Draw.io, and validate the editable result.",
+    "developerName": "lizz0010",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/lizz0010/next-ai-drawio-codex-skill",
+    "defaultPrompt": [
+      "Recommend a template and create a system architecture diagram.",
+      "Turn this business process into a clear swimlane diagram.",
+      "Safely update my existing Draw.io diagram."
+    ],
+    "brandColor": "#3B82F6"
+  }
+}

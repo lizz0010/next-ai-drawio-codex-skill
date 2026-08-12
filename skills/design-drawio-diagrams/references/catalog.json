@@ -1,0 +1,229 @@
+{
+  "schemaVersion": 1,
+  "structures": [
+    {
+      "id": "process-flowchart",
+      "family": "process",
+      "name": { "en": "Flowchart", "zh-CN": "流程图" },
+      "description": { "en": "Shows ordered steps, branching, and outcomes.", "zh-CN": "展示有顺序的步骤、分支和结果。" },
+      "signals": { "en": ["flow", "step", "process", "workflow"], "zh-CN": ["流程", "步骤", "处理", "操作"] },
+      "layout": "top-to-bottom for short workflows; left-to-right for staged pipelines",
+      "defaultStyleId": "professional-blue",
+      "compatibleStyleIds": ["professional-blue", "monochrome-minimal", "soft-pastel", "sketch-whiteboard"],
+      "questionHints": ["Where does the process start and end?", "Which conditions create branches?"],
+      "guide": "references/structures/process.md"
+    },
+    {
+      "id": "process-decision-tree",
+      "family": "process",
+      "name": { "en": "Decision tree", "zh-CN": "决策树" },
+      "description": { "en": "Compares choices and conditional outcomes.", "zh-CN": "比较不同选择及其条件结果。" },
+      "signals": { "en": ["decision", "choice", "condition", "if"], "zh-CN": ["决策", "选择", "条件", "判断"] },
+      "layout": "top-to-bottom with balanced yes/no branches",
+      "defaultStyleId": "monochrome-minimal",
+      "compatibleStyleIds": ["monochrome-minimal", "professional-blue", "soft-pastel"],
+      "questionHints": ["What decision is made at the root?", "Which outcomes terminate the decision?"],
+      "guide": "references/structures/process.md"
+    },
+    {
+      "id": "process-swimlane",
+      "family": "process",
+      "name": { "en": "Swimlane process", "zh-CN": "泳道流程图" },
+      "description": { "en": "Shows a process across people, teams, or systems.", "zh-CN": "展示跨人员、部门或系统的流程和责任。" },
+      "signals": { "en": ["swimlane", "onboarding", "handoff", "department", "responsibility"], "zh-CN": ["泳道", "入职", "跨部门", "责任", "交接"] },
+      "layout": "horizontal lanes with time flowing left-to-right",
+      "defaultStyleId": "professional-blue",
+      "compatibleStyleIds": ["professional-blue", "monochrome-minimal", "soft-pastel"],
+      "questionHints": ["Which actors own lanes?", "Where do handoffs occur?"],
+      "guide": "references/structures/process.md"
+    },
+    {
+      "id": "architecture-system",
+      "family": "architecture",
+      "name": { "en": "System architecture", "zh-CN": "系统架构图" },
+      "description": { "en": "Explains components, boundaries, data stores, and integrations.", "zh-CN": "说明组件、边界、数据存储和集成关系。" },
+      "signals": { "en": ["system architecture", "api", "database", "queue", "service", "component"], "zh-CN": ["系统架构", "接口", "数据库", "消息队列", "服务", "组件"] },
+      "layout": "left-to-right by request or data flow, grouped by boundary",
+      "defaultStyleId": "professional-blue",
+      "compatibleStyleIds": ["professional-blue", "monochrome-minimal", "dark-technical", "soft-pastel"],
+      "questionHints": ["What are the system boundaries?", "Which flows must be visible?"],
+      "guide": "references/structures/architecture.md"
+    },
+    {
+      "id": "architecture-cloud-network",
+      "family": "architecture",
+      "name": { "en": "Cloud or network architecture", "zh-CN": "云或网络架构图" },
+      "description": { "en": "Maps cloud services, zones, networks, and traffic paths.", "zh-CN": "展示云服务、区域、网络和流量路径。" },
+      "signals": { "en": ["cloud", "aws", "azure", "gcp", "network", "kubernetes"], "zh-CN": ["云", "网络", "可用区", "集群", "容器", "云服务"] },
+      "layout": "nested trust or availability boundaries with directional traffic",
+      "defaultStyleId": "dark-technical",
+      "compatibleStyleIds": ["dark-technical", "professional-blue", "monochrome-minimal"],
+      "questionHints": ["Which provider and regions are used?", "Which traffic and trust boundaries matter?"],
+      "guide": "references/structures/architecture.md"
+    },
+    {
+      "id": "interaction-sequence",
+      "family": "interaction",
+      "name": { "en": "Sequence diagram", "zh-CN": "时序图" },
+      "description": { "en": "Shows messages between actors over time.", "zh-CN": "按时间展示参与者之间的消息。" },
+      "signals": { "en": ["sequence", "message", "request", "response", "actor"], "zh-CN": ["时序", "消息", "请求", "响应", "参与者"] },
+      "layout": "actors left-to-right with time flowing downward",
+      "defaultStyleId": "monochrome-minimal",
+      "compatibleStyleIds": ["monochrome-minimal", "professional-blue", "dark-technical"],
+      "questionHints": ["Who are the participants?", "What is the happy path and which alternatives matter?"],
+      "guide": "references/structures/interaction.md"
+    },
+    {
+      "id": "interaction-event-flow",
+      "family": "interaction",
+      "name": { "en": "Event flow", "zh-CN": "事件流图" },
+      "description": { "en": "Shows event producers, channels, consumers, and reactions.", "zh-CN": "展示事件生产者、通道、消费者和响应。" },
+      "signals": { "en": ["event", "publish", "subscribe", "trigger", "consumer"], "zh-CN": ["事件", "发布", "订阅", "触发", "消费者"] },
+      "layout": "left-to-right from producers through channels to consumers",
+      "defaultStyleId": "dark-technical",
+      "compatibleStyleIds": ["dark-technical", "professional-blue", "monochrome-minimal"],
+      "questionHints": ["Which events cross boundaries?", "Which consumers react synchronously or asynchronously?"],
+      "guide": "references/structures/interaction.md"
+    },
+    {
+      "id": "data-erd",
+      "family": "data-modeling",
+      "name": { "en": "Entity-relationship diagram", "zh-CN": "实体关系图（ERD）" },
+      "description": { "en": "Models entities, keys, attributes, and cardinality.", "zh-CN": "建模实体、键、属性和基数关系。" },
+      "signals": { "en": ["erd", "entity", "table", "cardinality", "schema"], "zh-CN": ["实体关系", "数据表", "主键", "基数", "数据库模式"] },
+      "layout": "cluster related entities and minimize relationship crossings",
+      "defaultStyleId": "monochrome-minimal",
+      "compatibleStyleIds": ["monochrome-minimal", "professional-blue", "soft-pastel"],
+      "questionHints": ["Which entities and keys are required?", "What are the relationship cardinalities?"],
+      "guide": "references/structures/data-modeling.md"
+    },
+    {
+      "id": "data-domain-model",
+      "family": "data-modeling",
+      "name": { "en": "Domain model", "zh-CN": "领域模型" },
+      "description": { "en": "Explains concepts, aggregates, ownership, and associations.", "zh-CN": "说明业务概念、聚合、归属和关联。" },
+      "signals": { "en": ["domain", "aggregate", "concept", "class", "association"], "zh-CN": ["领域", "聚合", "概念", "类", "关联"] },
+      "layout": "group concepts by bounded context or aggregate",
+      "defaultStyleId": "soft-pastel",
+      "compatibleStyleIds": ["soft-pastel", "monochrome-minimal", "professional-blue"],
+      "questionHints": ["Which concepts are central?", "Which ownership boundaries should be explicit?"],
+      "guide": "references/structures/data-modeling.md"
+    },
+    {
+      "id": "ideation-mind-map",
+      "family": "ideation",
+      "name": { "en": "Mind map", "zh-CN": "思维导图" },
+      "description": { "en": "Expands one central topic into hierarchical branches.", "zh-CN": "从一个中心主题向外展开层级分支。" },
+      "signals": { "en": ["mind map", "brainstorm", "topic", "idea", "branch"], "zh-CN": ["思维导图", "头脑风暴", "主题", "想法", "分支"] },
+      "layout": "radial for exploration or left-to-right for deep hierarchies",
+      "defaultStyleId": "soft-pastel",
+      "compatibleStyleIds": ["soft-pastel", "sketch-whiteboard", "professional-blue"],
+      "questionHints": ["What is the central topic?", "Which first-level branches are required?"],
+      "guide": "references/structures/ideation.md"
+    },
+    {
+      "id": "ideation-concept-map",
+      "family": "ideation",
+      "name": { "en": "Concept map", "zh-CN": "概念图" },
+      "description": { "en": "Connects concepts with named, non-hierarchical relationships.", "zh-CN": "用有名称的非层级关系连接概念。" },
+      "signals": { "en": ["concept map", "relationship", "knowledge", "connection", "association"], "zh-CN": ["概念图", "关系", "知识", "联系", "关联"] },
+      "layout": "cluster related concepts around the core idea",
+      "defaultStyleId": "sketch-whiteboard",
+      "compatibleStyleIds": ["sketch-whiteboard", "soft-pastel", "monochrome-minimal"],
+      "questionHints": ["Which concepts must appear?", "Which relationship labels carry meaning?"],
+      "guide": "references/structures/ideation.md"
+    },
+    {
+      "id": "organization-org-chart",
+      "family": "organization",
+      "name": { "en": "Organization chart", "zh-CN": "组织架构图" },
+      "description": { "en": "Shows reporting lines and organizational hierarchy.", "zh-CN": "展示汇报关系和组织层级。" },
+      "signals": { "en": ["organization", "org chart", "reports to", "department", "hierarchy"], "zh-CN": ["组织架构", "汇报", "部门", "层级", "团队"] },
+      "layout": "top-to-bottom hierarchy with peer groups aligned",
+      "defaultStyleId": "professional-blue",
+      "compatibleStyleIds": ["professional-blue", "monochrome-minimal", "soft-pastel"],
+      "questionHints": ["What is the reporting root?", "Should vacant roles or dotted-line reports appear?"],
+      "guide": "references/structures/organization.md"
+    },
+    {
+      "id": "organization-responsibility",
+      "family": "organization",
+      "name": { "en": "Responsibility map", "zh-CN": "责任关系图" },
+      "description": { "en": "Maps roles to decisions, activities, or outcomes.", "zh-CN": "将角色对应到决策、活动或结果。" },
+      "signals": { "en": ["responsibility", "ownership", "role", "raci", "accountable"], "zh-CN": ["责任", "归属", "角色", "负责", "协作"] },
+      "layout": "roles on one axis and responsibilities or outcomes on the other",
+      "defaultStyleId": "monochrome-minimal",
+      "compatibleStyleIds": ["monochrome-minimal", "professional-blue", "soft-pastel"],
+      "questionHints": ["Which roles are in scope?", "Which ownership or collaboration types matter?"],
+      "guide": "references/structures/organization.md"
+    },
+    {
+      "id": "planning-timeline",
+      "family": "planning",
+      "name": { "en": "Timeline", "zh-CN": "时间线" },
+      "description": { "en": "Places events and milestones in chronological order.", "zh-CN": "按时间顺序排列事件和里程碑。" },
+      "signals": { "en": ["timeline", "date", "history", "milestone", "chronological"], "zh-CN": ["时间线", "日期", "历史", "里程碑", "时间顺序"] },
+      "layout": "left-to-right chronological axis with alternating annotations",
+      "defaultStyleId": "soft-pastel",
+      "compatibleStyleIds": ["soft-pastel", "professional-blue", "monochrome-minimal"],
+      "questionHints": ["What is the date range?", "Which milestones deserve emphasis?"],
+      "guide": "references/structures/planning.md"
+    },
+    {
+      "id": "planning-roadmap",
+      "family": "planning",
+      "name": { "en": "Roadmap", "zh-CN": "路线图" },
+      "description": { "en": "Shows phased goals, initiatives, and target outcomes.", "zh-CN": "展示分阶段目标、举措和预期结果。" },
+      "signals": { "en": ["roadmap", "quarter", "phase", "initiative", "goal"], "zh-CN": ["路线图", "季度", "阶段", "举措", "目标"] },
+      "layout": "time bands left-to-right with optional workstream lanes",
+      "defaultStyleId": "professional-blue",
+      "compatibleStyleIds": ["professional-blue", "soft-pastel", "monochrome-minimal"],
+      "questionHints": ["Which periods or phases are used?", "Which workstreams and outcomes should align?"],
+      "guide": "references/structures/planning.md"
+    },
+    {
+      "id": "planning-dependency",
+      "family": "planning",
+      "name": { "en": "Dependency map", "zh-CN": "依赖关系图" },
+      "description": { "en": "Shows prerequisite relationships and blockers.", "zh-CN": "展示前置关系、依赖项和阻塞点。" },
+      "signals": { "en": ["dependency", "prerequisite", "blocker", "critical path", "depends"], "zh-CN": ["依赖", "前置", "阻塞", "关键路径", "先后关系"] },
+      "layout": "directed acyclic layout from prerequisites to outcomes",
+      "defaultStyleId": "dark-technical",
+      "compatibleStyleIds": ["dark-technical", "monochrome-minimal", "professional-blue"],
+      "questionHints": ["Which items are prerequisites?", "Which blockers or critical path require emphasis?"],
+      "guide": "references/structures/planning.md"
+    }
+  ],
+  "styles": [
+    {
+      "id": "professional-blue",
+      "name": { "en": "Professional blue", "zh-CN": "专业蓝" },
+      "description": { "en": "Business-ready blue accents with restrained hierarchy.", "zh-CN": "适合商务场景的蓝色强调与克制层级。" },
+      "tokens": { "fill": "#EAF2FF", "stroke": "#2563EB", "text": "#172033", "accent": "#0F766E", "canvas": "#FFFFFF" }
+    },
+    {
+      "id": "monochrome-minimal",
+      "name": { "en": "Monochrome minimal", "zh-CN": "黑白极简" },
+      "description": { "en": "Neutral, print-friendly, and information-first.", "zh-CN": "中性、适合打印并以信息为先。" },
+      "tokens": { "fill": "#FFFFFF", "stroke": "#374151", "text": "#111827", "accent": "#6B7280", "canvas": "#FFFFFF" }
+    },
+    {
+      "id": "soft-pastel",
+      "name": { "en": "Soft pastel", "zh-CN": "柔和配色" },
+      "description": { "en": "Friendly category colors for workshops and communication.", "zh-CN": "适合沟通和工作坊的柔和分类色。" },
+      "tokens": { "fill": "#F3E8FF", "stroke": "#8B5CF6", "text": "#30253F", "accent": "#EC4899", "canvas": "#FFFBFE" }
+    },
+    {
+      "id": "dark-technical",
+      "name": { "en": "Dark technical", "zh-CN": "深色技术" },
+      "description": { "en": "High-contrast technical styling for architecture reviews.", "zh-CN": "适合架构评审的高对比深色技术风格。" },
+      "tokens": { "fill": "#1F2937", "stroke": "#60A5FA", "text": "#F9FAFB", "accent": "#34D399", "canvas": "#0B1220" }
+    },
+    {
+      "id": "sketch-whiteboard",
+      "name": { "en": "Sketch whiteboard", "zh-CN": "手绘白板" },
+      "description": { "en": "Informal hand-drawn styling for exploration.", "zh-CN": "适合探索讨论的非正式手绘风格。" },
+      "tokens": { "fill": "#FFF7D6", "stroke": "#4B5563", "text": "#1F2937", "accent": "#F59E0B", "canvas": "#FFFEF7" }
+    }
+  ]
+}

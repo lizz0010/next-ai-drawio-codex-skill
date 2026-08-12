@@ -1,0 +1,12 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="existing" name="Existing">
+    <mxGraphModel pageWidth="850" pageHeight="600">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="service" value="Order Service" style="rounded=1;fillColor=#EAF2FF;strokeColor=#2563EB;" vertex="1" parent="1"><mxGeometry x="120" y="140" width="160" height="70" as="geometry"/></mxCell>
+        <mxCell id="manual-note" value="Manual adjustment — keep me" style="shape=note;fillColor=#FFF7D6;strokeColor=#F59E0B;" vertex="1" parent="1"><mxGeometry x="120" y="280" width="220" height="80" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
