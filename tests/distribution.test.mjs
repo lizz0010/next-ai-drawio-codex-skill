@@ -44,6 +44,20 @@ test("English and Chinese READMEs contain install, use, validation, and limitati
   assert.doesNotMatch(chinese, /开发中/);
 });
 
+test("README and changelog expose version-by-version release notes", async () => {
+  const [english, chinese, changelog] = await Promise.all([
+    text("README.md"),
+    text("README.zh-CN.md"),
+    text("CHANGELOG.md"),
+  ]);
+
+  assert.match(english, /Version history/i);
+  assert.match(chinese, /版本更新记录/);
+  assert.match(changelog, /\[Unreleased\]/i);
+  assert.match(changelog, /v0\.1\.0/);
+  assert.match(changelog, /Codex-only|Codex direct/i);
+});
+
 test("repository includes contribution, security, CI, and release metadata", async () => {
   const [contributing, security, workflow, packageJson] = await Promise.all([
     text("CONTRIBUTING.md"),

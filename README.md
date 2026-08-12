@@ -4,6 +4,8 @@ An unofficial community Codex plugin that adds guided template selection, requir
 
 [中文说明](README.zh-CN.md)
 
+[Version history](CHANGELOG.md)
+
 ## What it adds
 
 - Recommends two or three suitable structure-and-style combinations before drawing.
