@@ -109,3 +109,67 @@ test("Draw.io validator rejects crossed XML nesting", () => {
   assert.equal(report.valid, false);
   assert.ok(report.errors.some(({ code }) => code === "malformed-xml"));
 });
+
+test("Draw.io validator accepts relative vertex geometry used by edge labels", () => {
+  const xml = `<mxGraphModel><root>
+    <mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="a" vertex="1" parent="1"><mxGeometry x="10" y="10" width="80" height="40" as="geometry"/></mxCell>
+    <mxCell id="b" vertex="1" parent="1"><mxGeometry x="180" y="10" width="80" height="40" as="geometry"/></mxCell>
+    <mxCell id="edge" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="edge-label" value="label" vertex="1" connectable="0" parent="edge"><mxGeometry x="-0.5" relative="1" as="geometry"/></mxCell>
+  </root></mxGraphModel>`;
+
+  const report = validateDrawio(xml);
+
+  assert.equal(report.valid, true);
+  assert.deepEqual(report.errors, []);
+});
+
+test("Draw.io validator requires exactly one root directly under mxGraphModel", () => {
+  const invalidModels = [
+    '<mxGraphModel><mxCell id="0"/><mxCell id="1" parent="0"/></mxGraphModel>',
+    '<mxGraphModel><foo><mxCell id="0"/><mxCell id="1" parent="0"/></foo></mxGraphModel>',
+    '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root><root/></mxGraphModel>',
+  ];
+
+  for (const xml of invalidModels) {
+    const report = validateDrawio(xml);
+    assert.equal(report.valid, false);
+    assert.ok(report.errors.some(({ code }) => code === "invalid-page-root"));
+  }
+});
+
+test("Draw.io validator rejects unquoted attributes and unescaped ampersands", () => {
+  const invalidDocuments = [
+    '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" vertex=1 parent="1"><mxGeometry x="1" y="1" width="10" height="10" as="geometry"/></mxCell></root></mxGraphModel>',
+    '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" value="A & B" vertex="1" parent="1"><mxGeometry x="1" y="1" width="10" height="10" as="geometry"/></mxCell></root></mxGraphModel>',
+  ];
+
+  for (const xml of invalidDocuments) {
+    const report = validateDrawio(xml);
+    assert.equal(report.valid, false);
+    assert.ok(report.errors.some(({ code }) => code === "malformed-xml"));
+  }
+});
+
+test("Draw.io validator accepts greater-than signs inside quoted attributes", () => {
+  const xml =
+    '<mxfile><diagram id="plan" name="Plan A > Plan B"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="step" value="A > B" vertex="1" parent="1"><mxGeometry x="10" y="10" width="120" height="60" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>';
+
+  const report = validateDrawio(xml);
+
+  assert.equal(report.valid, true);
+  assert.equal(report.stats.pages, 1);
+  assert.equal(report.stats.vertices, 1);
+});
+
+test("Draw.io validator rejects duplicate page IDs", () => {
+  const model =
+    '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel>';
+  const report = validateDrawio(
+    `<mxfile><diagram id="same">${model}</diagram><diagram id="same">${model}</diagram></mxfile>`,
+  );
+
+  assert.equal(report.valid, false);
+  assert.ok(report.errors.some(({ code }) => code === "duplicate-page-id"));
+});

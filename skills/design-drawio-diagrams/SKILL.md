@@ -83,7 +83,9 @@ For a new diagram, use this order:
 
 For an existing diagram, use this order:
 
-`start_session` → `load_diagram` → `list_pages` and/or `get_diagram` → `edit_diagram` → `export_diagram`
+`start_session` → `load_diagram` → `get_diagram` → `edit_diagram` → `export_diagram`
+
+After loading, `get_diagram` is mandatory before the first edit. Call `list_pages` optionally before `get_diagram` when page selection is uncertain.
 
 For a follow-up in an active session, call `get_diagram` first whenever node IDs or state may be stale, then call `edit_diagram` with the smallest safe changes.
 

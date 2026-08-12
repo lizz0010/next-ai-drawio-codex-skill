@@ -16,15 +16,6 @@ function decodeEntities(value = "") {
     .replaceAll("&amp;", "&");
 }
 
-function attributes(source = "") {
-  const result = {};
-  const pattern = /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-  for (const match of source.matchAll(pattern)) {
-    result[match[1]] = decodeEntities(match[2] ?? match[3] ?? "");
-  }
-  return result;
-}
-
 function findMarkupEnd(xml, start) {
   let quote = null;
   for (let index = start; index < xml.length; index += 1) {
@@ -40,14 +31,102 @@ function findMarkupEnd(xml, start) {
   return -1;
 }
 
+function validEntityReferences(value) {
+  let cursor = 0;
+  while (cursor < value.length) {
+    const start = value.indexOf("&", cursor);
+    if (start === -1) return true;
+    const entity = value
+      .slice(start)
+      .match(/^&(amp|lt|gt|quot|apos|#\d+|#[xX][0-9a-fA-F]+);/);
+    if (!entity) return false;
+    cursor = start + entity[0].length;
+  }
+  return true;
+}
+
+function parseOpeningMarkup(markup) {
+  const selfClosing = /\/\s*>$/.test(markup);
+  const inner = markup.slice(1, selfClosing ? -2 : -1);
+  const nameMatch = inner.match(/^\s*([A-Za-z_][\w:.-]*)/);
+  if (!nameMatch) return { valid: false, message: "Invalid XML tag name" };
+
+  const name = nameMatch[1];
+  const attrs = {};
+  let cursor = nameMatch[0].length;
+  while (cursor < inner.length) {
+    if (!/\s/.test(inner[cursor])) {
+      return { valid: false, message: `Invalid attribute syntax in <${name}>` };
+    }
+    while (cursor < inner.length && /\s/.test(inner[cursor])) cursor += 1;
+    if (cursor >= inner.length) break;
+
+    const attributeMatch = inner
+      .slice(cursor)
+      .match(/^([A-Za-z_][\w:.-]*)/);
+    if (!attributeMatch) {
+      return { valid: false, message: `Invalid attribute name in <${name}>` };
+    }
+    const attributeName = attributeMatch[1];
+    cursor += attributeName.length;
+    while (cursor < inner.length && /\s/.test(inner[cursor])) cursor += 1;
+    if (inner[cursor] !== "=") {
+      return {
+        valid: false,
+        message: `Attribute ${attributeName} in <${name}> requires '='`,
+      };
+    }
+    cursor += 1;
+    while (cursor < inner.length && /\s/.test(inner[cursor])) cursor += 1;
+    const quote = inner[cursor];
+    if (quote !== '"' && quote !== "'") {
+      return {
+        valid: false,
+        message: `Attribute ${attributeName} in <${name}> must be quoted`,
+      };
+    }
+    cursor += 1;
+    const end = inner.indexOf(quote, cursor);
+    if (end === -1) {
+      return { valid: false, message: `Unclosed attribute in <${name}>` };
+    }
+    const rawValue = inner.slice(cursor, end);
+    if (rawValue.includes("<") || !validEntityReferences(rawValue)) {
+      return {
+        valid: false,
+        message: `Invalid value for attribute ${attributeName} in <${name}>`,
+      };
+    }
+    if (Object.hasOwn(attrs, attributeName)) {
+      return {
+        valid: false,
+        message: `Duplicate attribute ${attributeName} in <${name}>`,
+      };
+    }
+    attrs[attributeName] = decodeEntities(rawValue);
+    cursor = end + 1;
+  }
+
+  return { valid: true, name, attrs, selfClosing };
+}
+
 function inspectXmlNesting(xml) {
   const stack = [];
+  const tokens = [];
   let rootName = null;
   let rootCount = 0;
   let cursor = 0;
 
   while (cursor < xml.length) {
     const start = xml.indexOf("<", cursor);
+    const textEnd = start === -1 ? xml.length : start;
+    const textContent = xml.slice(cursor, textEnd);
+    if (!validEntityReferences(textContent)) {
+      return { valid: false, message: "Invalid XML entity reference" };
+    }
+    if (stack.length === 0 && textContent.trim()) {
+      return { valid: false, message: "Text is not allowed outside the XML root" };
+    }
     if (start === -1) break;
 
     if (xml.startsWith("<!--", start)) {
@@ -80,32 +159,46 @@ function inspectXmlNesting(xml) {
     const closing = markup.match(/^<\/\s*([A-Za-z_][\w:.-]*)\s*>$/);
     if (closing) {
       const expected = stack.pop();
-      if (expected !== closing[1]) {
+      if (expected?.name !== closing[1]) {
         return {
           valid: false,
           message: `Crossed or unexpected closing tag: ${closing[1]}`,
         };
       }
+      expected.closeStart = start;
+      expected.closeEnd = end + 1;
     } else {
-      const opening = markup.match(/^<\s*([A-Za-z_][\w:.-]*)\b[\s\S]*>$/);
-      if (!opening) return { valid: false, message: "Invalid XML tag" };
-      const selfClosing = /\/\s*>$/.test(markup);
+      const opening = parseOpeningMarkup(markup);
+      if (!opening.valid) return opening;
+      const parent = stack.at(-1);
+      const token = {
+        index: tokens.length,
+        name: opening.name,
+        attrs: opening.attrs,
+        parentIndex: parent?.index ?? null,
+        openStart: start,
+        openEnd: end + 1,
+        closeStart: opening.selfClosing ? end + 1 : null,
+        closeEnd: opening.selfClosing ? end + 1 : null,
+        selfClosing: opening.selfClosing,
+      };
+      tokens.push(token);
       if (stack.length === 0) {
         rootCount += 1;
-        rootName ??= opening[1];
+        rootName ??= opening.name;
       }
-      if (!selfClosing) stack.push(opening[1]);
+      if (!opening.selfClosing) stack.push(token);
     }
     cursor = end + 1;
   }
 
   if (stack.length > 0) {
-    return { valid: false, message: `Unclosed XML tag: ${stack.at(-1)}` };
+    return { valid: false, message: `Unclosed XML tag: ${stack.at(-1).name}` };
   }
   if (rootCount !== 1) {
     return { valid: false, message: "XML must contain exactly one root element" };
   }
-  return { valid: true, rootName };
+  return { valid: true, rootName, tokens };
 }
 
 function decodeDiagramPayload(body) {
@@ -126,7 +219,14 @@ function extractPages(xml, errors) {
     return [];
   }
   if (document.rootName === "mxGraphModel") {
-    return [{ id: "page-1", name: "Page-1", model: source }];
+    return [
+      {
+        id: "page-1",
+        name: "Page-1",
+        model: source,
+        document,
+      },
+    ];
   }
   if (document.rootName !== "mxfile") {
     errors.push({
@@ -137,24 +237,41 @@ function extractPages(xml, errors) {
   }
 
   const pages = [];
-  const pattern = /<diagram\b([^>]*)>([\s\S]*?)<\/diagram>/gi;
-  for (const match of source.matchAll(pattern)) {
-    const attrs = attributes(match[1]);
+  const pageIds = new Set();
+  const rootToken = document.tokens.find(({ parentIndex }) => parentIndex === null);
+  const diagramTokens = document.tokens.filter(
+    ({ name, parentIndex }) => name === "diagram" && parentIndex === rootToken.index,
+  );
+  for (const diagram of diagramTokens) {
+    const attrs = diagram.attrs;
+    const fallbackId = `page-${pages.length + 1}`;
+    const pageId = attrs.id || fallbackId;
+    if (pageIds.has(pageId)) {
+      errors.push({
+        code: "duplicate-page-id",
+        pageId,
+        message: `Duplicate diagram page ID: ${pageId}`,
+      });
+    } else {
+      pageIds.add(pageId);
+    }
     try {
-      const model = decodeDiagramPayload(match[2]);
+      const body = source.slice(diagram.openEnd, diagram.closeStart);
+      const model = decodeDiagramPayload(body);
       const decoded = inspectXmlNesting(model);
       if (!decoded.valid || decoded.rootName !== "mxGraphModel") {
         throw new Error(decoded.message ?? "decoded page is not an mxGraphModel");
       }
       pages.push({
-        id: attrs.id || `page-${pages.length + 1}`,
+        id: pageId,
         name: attrs.name || `Page-${pages.length + 1}`,
         model,
+        document: decoded,
       });
     } catch (error) {
       errors.push({
         code: "unreadable-diagram",
-        pageId: attrs.id || `page-${pages.length + 1}`,
+        pageId,
         message: `Could not decode diagram page: ${error.message}`,
       });
     }
@@ -168,39 +285,32 @@ function extractPages(xml, errors) {
   return pages;
 }
 
-function parseCells(model) {
+function parseCells(document, rootToken) {
   const cells = [];
-  const cleaned = model
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
+  for (const token of document.tokens) {
+    if (token.name !== "mxCell") continue;
+    const parent = document.tokens[token.parentIndex];
+    const wrapper = ["object", "UserObject"].includes(parent?.name)
+      ? parent
+      : null;
+    const inRoot = parent?.index === rootToken.index;
+    const wrappedInRoot = wrapper
+      ? document.tokens[wrapper.parentIndex]?.index === rootToken.index
+      : false;
+    if (!inRoot && !wrappedInRoot) continue;
 
-  const addCell = (attributeSource, body = "", wrapper = {}) => {
-    const cellAttributes = attributes(attributeSource);
-    const geometryMatch = body.match(/<mxGeometry\b([^>]*?)(?:\/>|>)/i);
+    const geometry = document.tokens.find(
+      ({ name, parentIndex }) =>
+        name === "mxGeometry" && parentIndex === token.index,
+    );
     cells.push({
-      ...wrapper,
-      ...cellAttributes,
-      id: cellAttributes.id || wrapper.id,
-      value: cellAttributes.value ?? wrapper.label ?? wrapper.value,
-      geometry: geometryMatch ? attributes(geometryMatch[1]) : null,
+      ...(wrapper?.attrs ?? {}),
+      ...token.attrs,
+      id: token.attrs.id || wrapper?.attrs.id,
+      value:
+        token.attrs.value ?? wrapper?.attrs.label ?? wrapper?.attrs.value,
+      geometry: geometry?.attrs ?? null,
     });
-  };
-
-  const wrapperPattern = /<(object|UserObject)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
-  const withoutWrappers = cleaned.replace(
-    wrapperPattern,
-    (_whole, _tag, wrapperSource, wrapperBody) => {
-      const nested = wrapperBody.match(
-        /<mxCell\b([^>]*?)(?:\/>|>([\s\S]*?)<\/mxCell>)/i,
-      );
-      if (nested) addCell(nested[1], nested[2] ?? "", attributes(wrapperSource));
-      return "";
-    },
-  );
-
-  const pattern = /<mxCell\b([^>]*?)(?:\/>|>([\s\S]*?)<\/mxCell>)/gi;
-  for (const match of withoutWrappers.matchAll(pattern)) {
-    addCell(match[1], match[2] ?? "");
   }
   return cells;
 }
@@ -221,12 +331,24 @@ function intersects(a, b) {
 }
 
 function inspectPage(page, report) {
-  const modelAttrs = attributes(
-    page.model.match(/<mxGraphModel\b([^>]*)>/i)?.[1] ?? "",
+  const modelToken = page.document.tokens.find(
+    ({ name, parentIndex }) => name === "mxGraphModel" && parentIndex === null,
   );
-  const pageWidth = number(modelAttrs.pageWidth) || 850;
-  const pageHeight = number(modelAttrs.pageHeight) || 1100;
-  const cells = parseCells(page.model);
+  const rootTokens = page.document.tokens.filter(
+    ({ name, parentIndex }) => name === "root" && parentIndex === modelToken?.index,
+  );
+  if (rootTokens.length !== 1 || rootTokens[0].selfClosing) {
+    report.errors.push({
+      code: "invalid-page-root",
+      pageId: page.id,
+      message: "Each mxGraphModel requires exactly one non-empty root element",
+    });
+    return;
+  }
+
+  const pageWidth = number(modelToken.attrs.pageWidth) || 850;
+  const pageHeight = number(modelToken.attrs.pageHeight) || 1100;
+  const cells = parseCells(page.document, rootTokens[0]);
   const byId = new Map();
   const duplicates = new Set();
 
@@ -289,6 +411,21 @@ function inspectPage(page, report) {
       continue;
     }
     if (!isVertex || !cell.geometry) continue;
+
+    if (cell.geometry.relative === "1") {
+      const suppliedCoordinates = ["x", "y", "width", "height"]
+        .filter((key) => cell.geometry[key] !== undefined)
+        .map((key) => number(cell.geometry[key]));
+      if (suppliedCoordinates.some(Number.isNaN)) {
+        report.errors.push({
+          code: "invalid-geometry",
+          pageId: page.id,
+          cellId: cell.id,
+          message: "Relative geometry coordinates must be finite when supplied",
+        });
+      }
+      continue;
+    }
 
     const geometry = {
       x: number(cell.geometry.x) ?? 0,

@@ -50,7 +50,8 @@ test("skill encodes the guarded recommendation and generation workflow", async (
   assert.match(skill, /5(?:–|-)8-line diagram brief/i);
   assert.match(skill, /wait for (?:the )?user(?:'s)? confirmation/i);
   assert.match(skill, /start_session.*create_new_diagram.*export_diagram/is);
-  assert.match(skill, /start_session.*load_diagram.*(?:list_pages|get_diagram).*edit_diagram.*export_diagram/is);
+  assert.match(skill, /start_session.*load_diagram.*get_diagram.*edit_diagram.*export_diagram/is);
+  assert.match(skill, /`list_pages`.*optional|optionally.*`list_pages`/is);
   assert.match(skill, /never use `create_new_diagram` to add a page/i);
   assert.match(skill, /do not overwrite/i);
   assert.match(skill, /at most two repair loops/i);

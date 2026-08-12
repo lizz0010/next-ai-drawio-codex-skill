@@ -58,3 +58,13 @@ test("catalog validator reports non-string localization without throwing", async
   assert.ok(codes.includes("missing-style-localization"));
   assert.ok(codes.includes("missing-structure-localization"));
 });
+
+test("catalog validator reports a non-string layout without throwing", async () => {
+  const input = await catalog();
+  input.structures[0].layout = { direction: "left-to-right" };
+
+  const report = await validateCatalogDocument(input, { skillRoot });
+
+  assert.equal(report.valid, false);
+  assert.ok(report.errors.some(({ code }) => code === "missing-layout"));
+});

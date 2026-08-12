@@ -132,7 +132,7 @@ export async function validateCatalogDocument(
         context,
       );
     }
-    if (!structure?.layout?.trim()) {
+    if (!nonEmptyString(structure?.layout)) {
       add(errors, "missing-layout", "Structure layout is required", context);
     }
     if (!Array.isArray(structure?.questionHints) || structure.questionHints.length < 2) {

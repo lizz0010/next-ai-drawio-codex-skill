@@ -38,7 +38,7 @@ The catalog is data-driven. It defines seven structure families and five styles,
 ## MCP sequencing
 
 - New: `start_session`, `create_new_diagram`, `export_diagram`.
-- Existing: `start_session`, `load_diagram`, `list_pages` or `get_diagram`, `edit_diagram`, `export_diagram`.
+- Existing: `start_session`, `load_diagram`, optional `list_pages`, required `get_diagram`, `edit_diagram`, `export_diagram`.
 - New page: `add_page`; never call `create_new_diagram` to add a page.
 - Follow-up edit: refresh with `get_diagram` when state or IDs may be stale, then use `edit_diagram`.
 
