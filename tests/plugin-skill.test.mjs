@@ -74,3 +74,15 @@ test("skill resolves its validator from the installed skill directory", async ()
     /node skills\/design-drawio-diagrams\/scripts\/validate-drawio\.mjs/,
   );
 });
+
+test("skill defaults to Codex-only output and makes Draw.io preview opt-in", async () => {
+  const skill = await readFile(
+    "skills/design-drawio-diagrams/SKILL.md",
+    "utf8",
+  );
+
+  assert.match(skill, /Codex-only mode.*default/is);
+  assert.match(skill, /generate or edit.*\.drawio.*validate.*locally.*browser/is);
+  assert.match(skill, /preview mode.*only.*explicitly.*request/is);
+  assert.match(skill, /Codex-only mode \(default\)[\s\S]*Do not call.*start_session/is);
+});

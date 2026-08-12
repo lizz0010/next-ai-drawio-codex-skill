@@ -33,6 +33,8 @@ test("English and Chinese READMEs contain install, use, validation, and limitati
     );
     assert.match(readme, /Node\.js 18/i);
     assert.match(readme, /@next-ai-drawio\/mcp-server@0\.2\.3/);
+    assert.match(readme, /Codex-only|Codex direct|Codex-only 模式/i);
+    assert.match(readme, /preview.*explicit|preview.*request|明确.*预览|预览.*明确/i);
     assert.match(readme, /npm test/);
     assert.match(readme, /validate-drawio\.mjs/);
     assert.match(readme, /restart|重启/i);

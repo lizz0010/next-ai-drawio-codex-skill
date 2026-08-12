@@ -10,7 +10,8 @@ An unofficial community Codex plugin that adds guided template selection, requir
 - Asks only essential missing questions, one at a time, and confirms a concise brief.
 - Covers 16 templates across process, architecture, interaction, data modeling, ideation, organization, and planning.
 - Includes professional blue, monochrome, pastel, dark technical, and sketch styles.
-- Opens a live browser preview and saves an editable `.drawio` file.
+- Generates and validates an editable `.drawio` file directly in Codex by default.
+- Opens a live browser preview only when explicitly requested.
 - Preserves manual edits during targeted follow-up changes.
 - Validates XML structure, IDs, references, geometry, bounds, density, and obvious overlaps.
 
@@ -48,7 +49,7 @@ Turn this employee onboarding process into a cross-department swimlane.
 Safely add a message queue to my existing architecture.drawio file.
 ```
 
-The skill first recommends templates, asks only for missing information, and shows a five-to-eight-line brief. It waits for confirmation before creating or materially rebuilding a diagram. The default output is a browser preview and a non-overwriting file under `diagrams/`; request PNG or SVG when needed.
+The skill first recommends templates, asks only for missing information, and shows a five-to-eight-line brief. It waits for confirmation before creating or materially rebuilding a diagram. Codex-only mode writes and validates a non-overwriting `.drawio` file under `diagrams/` without opening a browser. Say “open a Draw.io preview” or “let me edit it manually” to opt into the MCP preview mode. Request PNG or SVG when needed.
 
 ## Validate
 

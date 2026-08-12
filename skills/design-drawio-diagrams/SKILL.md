@@ -5,7 +5,7 @@ description: Design, create, and edit Draw.io diagrams through the Next AI Draw.
 
 # Design Draw.io Diagrams
 
-Create, edit, or use an image reference to produce clear, editable Draw.io diagrams. Use the bundled catalog for recommendations and the `drawio` MCP tools for live work.
+Create, edit, or use an image reference to produce clear, editable Draw.io diagrams. Use the bundled catalog for recommendations and write the validated `.drawio` source directly in the user's project by default. The `drawio` MCP tools are an opt-in preview and manual-edit adapter.
 
 ## Load only what you need
 
@@ -21,6 +21,8 @@ Create, edit, or use an image reference to produce clear, editable Draw.io diagr
 - Reuse facts already provided. Ask one question at a time and ask a maximum of five essential questions.
 - Present a 5–8-line diagram brief and wait for user confirmation before creating or materially rebuilding a diagram.
 - Default to one page. Suggest overview plus detail pages for a complex graph, but wait for explicit approval before splitting it.
+- Use **Codex-only mode by default**: generate or edit the `.drawio` file directly, validate it locally, and do not open a browser.
+- Use **preview mode** only when the user explicitly requests a live preview, opening Draw.io, visual inspection in Draw.io, or manual editor changes.
 - Preserve manual edits. Refresh stale state before editing and prefer small, targeted changes.
 - Save editable output under the user's current project in `diagrams/` with a descriptive slug.
 - Do not overwrite an existing file. Append `-v2`, `-v3`, and so on.
@@ -75,7 +77,21 @@ Write a 5–8-line diagram brief covering:
 
 Wait for the user's confirmation. Treat corrections as changes to the brief, not permission to generate until the revised brief is confirmed.
 
-## 5. Execute the MCP sequence
+## 5. Execute the selected output mode
+
+### Codex-only mode (default)
+
+1. Determine a free output path under `diagrams/<descriptive-slug>.drawio`; never overwrite an existing file.
+2. Build the complete Draw.io XML in the workspace with stable meaningful IDs and the selected structure and style.
+3. For an existing diagram, read the current file before making the smallest targeted edit and preserve unrelated manual content.
+4. Run the installed validator against the output.
+5. Repair critical validation errors locally, up to two loops, then report any unresolved issue.
+
+Do not call `start_session`, `create_new_diagram`, `load_diagram`, or any other MCP tool in this mode. Report the editable file path and validation result directly.
+
+### Preview mode (explicit opt-in)
+
+Enter preview mode only when the user explicitly requests a live preview, Draw.io editing, visual inspection, or a manual adjustment. Then use the MCP sequence below.
 
 For a new diagram, use this order:
 
@@ -95,7 +111,7 @@ Build semantic groups before details, use stable meaningful IDs, keep edge label
 
 ## 6. Export safely
 
-Export the editable source to `diagrams/<descriptive-slug>.drawio`. Determine a free filename before exporting; if the path exists, increment a `-vN` suffix. Export PNG or SVG only when requested.
+In Codex-only mode, the editable source is written directly to `diagrams/<descriptive-slug>.drawio`. In preview mode, export the editable source through MCP to the same non-overwriting path. Export PNG or SVG only when requested.
 
 If the MCP cannot open a browser automatically, return the session URL when one is supplied. If the MCP is missing or disabled, stop and explain how to install or enable this plugin; do not fabricate output.
 
