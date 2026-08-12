@@ -1,5 +1,17 @@
 # Azure symbols
 
-Prefer built-in vector stencil references under `mxgraph.azure.*` when a verified matching shape exists. Common semantic targets include virtual machines, functions, app services, storage, databases, identity, messaging, monitoring, and virtual networks.
+Use these verified built-in Draw.io stencil identifiers when the matching Azure service is requested:
 
-Some newer Azure library entries use relative SVG assets that may not render in every MCP preview. Do not guess or embed those paths. Fall back to a generic semantic shape labeled with the official service name when the vector stencil cannot be verified.
+| Service | Cell style fragment |
+|---|---|
+| Azure Virtual Machines | `shape=mxgraph.azure.virtual_machine` |
+| Azure Virtual Network | `shape=mxgraph.azure.virtual_network` |
+| Azure SQL Database | `shape=mxgraph.azure.sql_database` |
+| Azure Blob Storage | `shape=mxgraph.azure.storage_blob` |
+| Azure Queue Storage | `shape=mxgraph.azure.storage_queue` |
+| Azure Service Bus | `shape=mxgraph.azure.service_bus` |
+| Microsoft Entra ID / Azure Active Directory | `shape=mxgraph.azure.azure_active_directory` |
+
+Keep the official service name as the visible label. Some newer Azure entries rely on SVG assets that may not render in every MCP preview; when a listed stencil fails or a service is unknown, use a generic semantic node with the service label. Do not guess or embed a remote image path.
+
+Verification source: Draw.io's built-in `azure.xml` stencil set. Draw.io registers the set name and lower-cased shape name, replacing spaces with underscores.

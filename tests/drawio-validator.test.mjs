@@ -65,3 +65,47 @@ test("Draw.io validator labels an unbalanced direct graph model as malformed", (
   assert.equal(report.valid, false);
   assert.ok(report.errors.some(({ code }) => code === "malformed-xml"));
 });
+
+test("Draw.io validator preserves escaped HTML labels while inspecting cells", () => {
+  const xml =
+    '<mxfile><diagram id="html-page"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="html" value="&lt;b&gt;Bold&lt;/b&gt;" vertex="1" parent="1"/></root></mxGraphModel></diagram></mxfile>';
+
+  const report = validateDrawio(xml);
+
+  assert.equal(report.valid, false);
+  assert.ok(
+    report.errors.some(
+      ({ code, cellId }) => code === "missing-geometry" && cellId === "html",
+    ),
+  );
+});
+
+test("Draw.io validator accepts object and UserObject wrapper IDs", () => {
+  const xml = `<mxGraphModel><root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <object id="wrapped-object" label="Object">
+      <mxCell vertex="1" parent="1"><mxGeometry x="10" y="20" width="120" height="60" as="geometry"/></mxCell>
+    </object>
+    <UserObject id="wrapped-user" label="User">
+      <mxCell vertex="1" parent="1"><mxGeometry x="200" y="20" width="120" height="60" as="geometry"/></mxCell>
+    </UserObject>
+    <mxCell id="edge" edge="1" parent="1" source="wrapped-object" target="wrapped-user"><mxGeometry relative="1" as="geometry"/></mxCell>
+  </root></mxGraphModel>`;
+
+  const report = validateDrawio(xml);
+
+  assert.equal(report.valid, true);
+  assert.deepEqual(report.errors, []);
+  assert.equal(report.stats.vertices, 2);
+  assert.equal(report.stats.edges, 1);
+});
+
+test("Draw.io validator rejects crossed XML nesting", () => {
+  const report = validateDrawio(
+    '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></mxGraphModel></root>',
+  );
+
+  assert.equal(report.valid, false);
+  assert.ok(report.errors.some(({ code }) => code === "malformed-xml"));
+});

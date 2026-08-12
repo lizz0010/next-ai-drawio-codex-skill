@@ -23,8 +23,12 @@ const allowedFamilies = new Set([
   "planning",
 ]);
 
+function nonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 function localized(value) {
-  return Boolean(value?.en?.trim() && value?.["zh-CN"]?.trim());
+  return nonEmptyString(value?.en) && nonEmptyString(value?.["zh-CN"]);
 }
 
 function add(errors, code, message, context = {}) {

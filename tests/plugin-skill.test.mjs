@@ -56,3 +56,20 @@ test("skill encodes the guarded recommendation and generation workflow", async (
   assert.match(skill, /at most two repair loops/i);
   assert.match(skill, /preserve manual edits/i);
 });
+
+test("skill resolves its validator from the installed skill directory", async () => {
+  const skill = await readFile(
+    "skills/design-drawio-diagrams/SKILL.md",
+    "utf8",
+  );
+
+  assert.match(skill, /absolute skill directory.*loaded `SKILL\.md`/is);
+  assert.match(
+    skill,
+    /node "<skill-directory>\/scripts\/validate-drawio\.mjs"/,
+  );
+  assert.doesNotMatch(
+    skill,
+    /node skills\/design-drawio-diagrams\/scripts\/validate-drawio\.mjs/,
+  );
+});

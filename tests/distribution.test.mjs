@@ -59,6 +59,23 @@ test("repository includes contribution, security, CI, and release metadata", asy
   assert.equal(packageJson.engines.node, ">=18");
 });
 
+test("cloud symbol references contain concrete built-in shape mappings and fallbacks", async () => {
+  const providers = ["aws", "azure", "gcp", "kubernetes"];
+
+  for (const provider of providers) {
+    const reference = await text(
+      `skills/design-drawio-diagrams/references/symbols/${provider}.md`,
+    );
+    const mappings = reference.match(/shape=mxgraph\.[a-z0-9_.]+/gi) ?? [];
+
+    assert.ok(
+      mappings.length >= 5,
+      `${provider} should document at least five concrete shape mappings`,
+    );
+    assert.match(reference, /generic.*(?:shape|node)|(?:shape|node).*generic/is);
+  }
+});
+
 async function filesUnder(directory) {
   const result = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {

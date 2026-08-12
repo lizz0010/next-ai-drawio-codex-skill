@@ -25,49 +25,115 @@ function attributes(source = "") {
   return result;
 }
 
-function balancedTag(xml, tag) {
-  const opens = [...xml.matchAll(new RegExp(`<${tag}\\b[^>]*>`, "gi"))].filter(
-    ([text]) => !text.endsWith("/>"),
-  ).length;
-  const closes = [...xml.matchAll(new RegExp(`</${tag}>`, "gi"))].length;
-  return opens === closes;
+function findMarkupEnd(xml, start) {
+  let quote = null;
+  for (let index = start; index < xml.length; index += 1) {
+    const character = xml[index];
+    if (quote) {
+      if (character === quote) quote = null;
+    } else if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === ">") {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function inspectXmlNesting(xml) {
+  const stack = [];
+  let rootName = null;
+  let rootCount = 0;
+  let cursor = 0;
+
+  while (cursor < xml.length) {
+    const start = xml.indexOf("<", cursor);
+    if (start === -1) break;
+
+    if (xml.startsWith("<!--", start)) {
+      const end = xml.indexOf("-->", start + 4);
+      if (end === -1) return { valid: false, message: "Unclosed XML comment" };
+      cursor = end + 3;
+      continue;
+    }
+    if (xml.startsWith("<![CDATA[", start)) {
+      const end = xml.indexOf("]]>", start + 9);
+      if (end === -1) return { valid: false, message: "Unclosed CDATA section" };
+      cursor = end + 3;
+      continue;
+    }
+    if (xml.startsWith("<?", start)) {
+      const end = xml.indexOf("?>", start + 2);
+      if (end === -1) {
+        return { valid: false, message: "Unclosed processing instruction" };
+      }
+      cursor = end + 2;
+      continue;
+    }
+    if (xml.startsWith("<!", start)) {
+      return { valid: false, message: "Unsupported XML declaration" };
+    }
+
+    const end = findMarkupEnd(xml, start + 1);
+    if (end === -1) return { valid: false, message: "Unclosed XML tag" };
+    const markup = xml.slice(start, end + 1);
+    const closing = markup.match(/^<\/\s*([A-Za-z_][\w:.-]*)\s*>$/);
+    if (closing) {
+      const expected = stack.pop();
+      if (expected !== closing[1]) {
+        return {
+          valid: false,
+          message: `Crossed or unexpected closing tag: ${closing[1]}`,
+        };
+      }
+    } else {
+      const opening = markup.match(/^<\s*([A-Za-z_][\w:.-]*)\b[\s\S]*>$/);
+      if (!opening) return { valid: false, message: "Invalid XML tag" };
+      const selfClosing = /\/\s*>$/.test(markup);
+      if (stack.length === 0) {
+        rootCount += 1;
+        rootName ??= opening[1];
+      }
+      if (!selfClosing) stack.push(opening[1]);
+    }
+    cursor = end + 1;
+  }
+
+  if (stack.length > 0) {
+    return { valid: false, message: `Unclosed XML tag: ${stack.at(-1)}` };
+  }
+  if (rootCount !== 1) {
+    return { valid: false, message: "XML must contain exactly one root element" };
+  }
+  return { valid: true, rootName };
 }
 
 function decodeDiagramPayload(body) {
-  const trimmed = decodeEntities(body.trim());
+  const trimmed = body.trim();
   if (trimmed.startsWith("<mxGraphModel")) return trimmed;
-  const bytes = Buffer.from(trimmed.replace(/\s+/g, ""), "base64");
+  if (trimmed.startsWith("&lt;mxGraphModel")) return decodeEntities(trimmed);
+  const payload = decodeEntities(trimmed);
+  const bytes = Buffer.from(payload.replace(/\s+/g, ""), "base64");
   const encoded = inflateRawSync(bytes).toString("utf8");
   return decodeURIComponent(encoded);
 }
 
 function extractPages(xml, errors) {
   const source = xml.trim();
-  if (source.startsWith("<mxGraphModel")) {
-    if (!balancedTag(source, "mxGraphModel") || !balancedTag(source, "root")) {
-      errors.push({
-        code: "malformed-xml",
-        message: "Unbalanced direct mxGraphModel elements",
-      });
-      return [];
-    }
+  const document = inspectXmlNesting(source);
+  if (!document.valid) {
+    errors.push({ code: "malformed-xml", message: document.message });
+    return [];
+  }
+  if (document.rootName === "mxGraphModel") {
     return [{ id: "page-1", name: "Page-1", model: source }];
   }
-  if (!source.includes("<mxfile")) {
+  if (document.rootName !== "mxfile") {
     errors.push({
       code: "malformed-xml",
       message: "Expected an mxfile or mxGraphModel root",
     });
     return [];
-  }
-  for (const tag of ["mxfile", "diagram"]) {
-    if (!balancedTag(source, tag)) {
-      errors.push({
-        code: "malformed-xml",
-        message: `Unbalanced <${tag}> elements`,
-      });
-      return [];
-    }
   }
 
   const pages = [];
@@ -76,8 +142,9 @@ function extractPages(xml, errors) {
     const attrs = attributes(match[1]);
     try {
       const model = decodeDiagramPayload(match[2]);
-      if (!balancedTag(model, "mxGraphModel") || !balancedTag(model, "root")) {
-        throw new Error("decoded page has unbalanced model elements");
+      const decoded = inspectXmlNesting(model);
+      if (!decoded.valid || decoded.rootName !== "mxGraphModel") {
+        throw new Error(decoded.message ?? "decoded page is not an mxGraphModel");
       }
       pages.push({
         id: attrs.id || `page-${pages.length + 1}`,
@@ -103,15 +170,37 @@ function extractPages(xml, errors) {
 
 function parseCells(model) {
   const cells = [];
-  const pattern = /<mxCell\b([^>]*?)(?:\/>|>([\s\S]*?)<\/mxCell>)/gi;
-  for (const match of model.matchAll(pattern)) {
-    const attrs = attributes(match[1]);
-    const body = match[2] ?? "";
+  const cleaned = model
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
+
+  const addCell = (attributeSource, body = "", wrapper = {}) => {
+    const cellAttributes = attributes(attributeSource);
     const geometryMatch = body.match(/<mxGeometry\b([^>]*?)(?:\/>|>)/i);
     cells.push({
-      ...attrs,
+      ...wrapper,
+      ...cellAttributes,
+      id: cellAttributes.id || wrapper.id,
+      value: cellAttributes.value ?? wrapper.label ?? wrapper.value,
       geometry: geometryMatch ? attributes(geometryMatch[1]) : null,
     });
+  };
+
+  const wrapperPattern = /<(object|UserObject)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
+  const withoutWrappers = cleaned.replace(
+    wrapperPattern,
+    (_whole, _tag, wrapperSource, wrapperBody) => {
+      const nested = wrapperBody.match(
+        /<mxCell\b([^>]*?)(?:\/>|>([\s\S]*?)<\/mxCell>)/i,
+      );
+      if (nested) addCell(nested[1], nested[2] ?? "", attributes(wrapperSource));
+      return "";
+    },
+  );
+
+  const pattern = /<mxCell\b([^>]*?)(?:\/>|>([\s\S]*?)<\/mxCell>)/gi;
+  for (const match of withoutWrappers.matchAll(pattern)) {
+    addCell(match[1], match[2] ?? "");
   }
   return cells;
 }

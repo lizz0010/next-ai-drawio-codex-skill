@@ -102,8 +102,10 @@ If the MCP cannot open a browser automatically, return the session URL when one 
 Run:
 
 ```text
-node skills/design-drawio-diagrams/scripts/validate-drawio.mjs <path-to-drawio>
+node "<skill-directory>/scripts/validate-drawio.mjs" <path-to-drawio>
 ```
+
+Resolve `<skill-directory>` as the absolute skill directory that contains the loaded `SKILL.md`. Do not resolve the validator relative to the user's project because installed plugins live outside that project.
 
 Treat malformed XML, duplicate IDs, missing references, missing geometry, invalid roots, and invalid coordinates as critical. Treat density and likely overlap as warnings unless they make the result unreadable.
 

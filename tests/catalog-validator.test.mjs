@@ -45,3 +45,16 @@ test("catalog validator rejects a default outside compatibility and missing guid
   assert.ok(codes.includes("incompatible-default-style"));
   assert.ok(codes.includes("missing-guide"));
 });
+
+test("catalog validator reports non-string localization without throwing", async () => {
+  const input = await catalog();
+  input.styles[0].name.en = 42;
+  input.structures[0].description["zh-CN"] = { text: "not a string" };
+
+  const report = await validateCatalogDocument(input, { skillRoot });
+  const codes = report.errors.map(({ code }) => code);
+
+  assert.equal(report.valid, false);
+  assert.ok(codes.includes("missing-style-localization"));
+  assert.ok(codes.includes("missing-structure-localization"));
+});
