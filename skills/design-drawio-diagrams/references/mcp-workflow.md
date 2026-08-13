@@ -1,6 +1,6 @@
 # Next AI Draw.io MCP workflow (optional preview adapter)
 
-The default path is Codex-only: create or edit the `.drawio` XML directly in the user's project, run the installed validator, and do not start a browser session. Use this MCP workflow only after the user explicitly requests a live preview, Draw.io inspection, or manual editor changes.
+The default path is Codex-only rendering: use the shared `render-diagram.mjs` specification to produce the inline SVG preview, validated `.drawio`, and passive diagrams.net edit URL. The URL does not start a browser. Use this MCP workflow only after the user explicitly requests a live Draw.io preview, inspection, or manual editor changes; MCP may open a browser.
 
 ## Before tool calls
 

@@ -1,8 +1,8 @@
 interface:
   display_name: "Draw.io Diagram Designer"
-  short_description: "Recommend, create, and safely edit Draw.io diagrams"
+  short_description: "Plan, preview, and safely edit Draw.io diagrams"
   brand_color: "#3B82F6"
-  default_prompt: "Use $design-drawio-diagrams to recommend a suitable template and create an editable diagram."
+  default_prompt: "Use $design-drawio-diagrams: start in Plan Mode for a new diagram, render exactly three distinct SVG candidates, wait for my choice, then deliver an inline preview plus local and online edit links."
 
 dependencies:
   tools:

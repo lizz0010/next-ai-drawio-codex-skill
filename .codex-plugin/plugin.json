@@ -1,7 +1,7 @@
 {
   "name": "drawio-diagram-designer",
-  "version": "0.2.0",
-  "description": "Guided Draw.io diagram design with template recommendations, safe editing, and validation.",
+  "version": "0.3.0",
+  "description": "Visual-first Draw.io diagram design with three real SVG candidates, safe editable output, and validation.",
   "author": {
     "name": "lizz0010",
     "url": "https://github.com/lizz0010"
@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "Draw.io Diagram Designer",
     "shortDescription": "Guided diagram design and safe Draw.io editing",
-    "longDescription": "Recommend a suitable diagram structure and style, generate and validate the editable result directly in Codex, and preview it through Next AI Draw.io when requested.",
+    "longDescription": "Plan a new diagram, render exactly three distinct structure-and-style SVG candidates for user selection, then deliver an inline validated SVG preview with local .drawio and click-to-open diagrams.net editing links. Keep MCP live sessions explicit.",
     "developerName": "lizz0010",
     "category": "Productivity",
     "capabilities": [
@@ -30,9 +30,9 @@
     ],
     "websiteURL": "https://github.com/lizz0010/next-ai-drawio-codex-skill",
     "defaultPrompt": [
-      "Recommend a template and create a system architecture diagram.",
-      "Turn this business process into a clear swimlane diagram.",
-      "Safely update my existing Draw.io diagram."
+      "Start in Plan Mode, show me three distinct SVG directions for a system architecture diagram, then generate the selected one.",
+      "Turn this business process into three swimlane SVG candidates and wait for my choice.",
+      "Safely update my existing Draw.io diagram with an inline preview and edit links."
     ],
     "brandColor": "#3B82F6"
   }

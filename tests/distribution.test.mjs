@@ -29,7 +29,7 @@ test("English and Chinese READMEs contain install, use, validation, and limitati
   for (const readme of [english, chinese]) {
     assert.match(
       readme,
-      /codex plugin marketplace add lizz0010\/next-ai-drawio-codex-skill --ref v0\.2\.0/,
+      /codex plugin marketplace add lizz0010\/next-ai-drawio-codex-skill --ref v0\.3\.0/,
     );
     assert.match(readme, /Node\.js 18/i);
     assert.match(readme, /@next-ai-drawio\/mcp-server@0\.2\.3/);
@@ -53,7 +53,8 @@ test("README and changelog expose version-by-version release notes", async () =>
 
   assert.match(english, /Version history/i);
   assert.match(chinese, /版本更新记录/);
-  assert.match(changelog, /\[0\.2\.0\]/i);
+    assert.match(changelog, /\[0\.3\.0\]/i);
+    assert.match(changelog, /three.*SVG|三.*SVG/is);
   assert.match(changelog, /v0\.1\.0/);
   assert.match(changelog, /Codex-only|Codex direct/i);
 });
@@ -70,8 +71,25 @@ test("repository includes contribution, security, CI, and release metadata", asy
   assert.match(contributing, /template|catalog/i);
   assert.match(security, /private|privately/i);
   assert.match(workflow, /npm run check/);
-  assert.equal(packageJson.version, "0.2.0");
+  assert.equal(packageJson.version, "0.3.0");
   assert.equal(packageJson.engines.node, ">=18");
+});
+
+test("README gallery and visual-first sections are distributed with six SVG assets", async () => {
+  const [english, chinese, screenshots] = await Promise.all([
+    text("README.md"),
+    text("README.zh-CN.md"),
+    readdir("docs/screenshots"),
+  ]);
+
+  assert.ok(screenshots.filter((file) => file.endsWith(".svg")).length >= 6);
+  for (const readme of [english, chinese]) {
+    assert.match(readme, /How it works|工作原理/i);
+    assert.match(readme, /three.*candidate|三.*候选/is);
+    assert.match(readme, /SVG.*drawio.*edit.*URL|SVG.*drawio.*编辑.*链接/is);
+    assert.match(readme, /16.*structure|16.*结构/is);
+    assert.match(readme, /5.*style|5.*风格/is);
+  }
 });
 
 test("cloud symbol references contain concrete built-in shape mappings and fallbacks", async () => {

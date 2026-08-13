@@ -1,143 +1,88 @@
 ---
 name: design-drawio-diagrams
-description: Design, create, and edit Draw.io diagrams through the Next AI Draw.io MCP server. Use when a user asks for a flowchart, decision tree, swimlane, system or cloud architecture, sequence diagram, ERD, domain model, mind map, organization chart, responsibility map, timeline, roadmap, dependency map, an editable .drawio file, an incremental change to an existing diagram, or a diagram based on an image reference. Recommend templates and styles, clarify requirements, confirm a diagram brief, preserve manual edits, and validate the exported result.
+description: Use when creating, materially rebuilding, or incrementally editing flowcharts, swimlanes, architecture diagrams, sequence diagrams, ERDs, roadmaps, or other editable Draw.io diagrams from natural language or image references.
 ---
 
 # Design Draw.io Diagrams
 
-Create, edit, or use an image reference to produce clear, editable Draw.io diagrams. Use the bundled catalog for recommendations and write the validated `.drawio` source directly in the user's project by default. The `drawio` MCP tools are an opt-in preview and manual-edit adapter.
+Create, edit, or use an image reference through one visual-first workflow. The renderer in `scripts/render-diagram.mjs` is the single source of truth for SVG previews, editable `.drawio` files, and diagrams.net edit links. This is an unofficial community plugin for Next AI Draw.io.
 
-## Load only what you need
+## Load by branch
 
-- Read `references/catalog.json` before recommending a structure or style.
-- Read the selected family guide in `references/structures/` and `references/styles/style-guide.md` after the user chooses.
-- Read `references/symbols/<provider>.md` only for AWS, Azure, GCP, or Kubernetes content.
-- Read `references/mcp-workflow.md` immediately before calling MCP tools or recovering from a tool failure.
+- For every task, read `references/catalog.json` and choose from its 16 structures and 5 styles.
+- For a selected structure, read its guide in `references/structures/`; read `references/styles/style-guide.md` for style semantics.
+- For AWS, Azure, GCP, or Kubernetes symbols, read only the matching file in `references/symbols/`.
+- Before an explicit live MCP session, read `references/mcp-workflow.md`.
+- Before using the renderer, read `references/diagram-spec.md`.
 
-## Non-negotiable rules
+## Decide the workflow
 
-- Follow the user's language for questions, labels, briefs, and handoff. Preserve standard technical terms when translation would reduce clarity.
-- Recommend 2–3 structure-and-style combinations with a short reason for each. Generate only the combination the user selects.
-- Reuse facts already provided. Ask one question at a time and ask a maximum of five essential questions.
-- Present a 5–8-line diagram brief and wait for user confirmation before creating or materially rebuilding a diagram.
-- Default to one page. Suggest overview plus detail pages for a complex graph, but wait for explicit approval before splitting it.
-- Use **Codex-only mode by default**: generate or edit the `.drawio` file directly, validate it locally, and do not open a browser.
-- Use **preview mode** only when the user explicitly requests a live preview, opening Draw.io, visual inspection in Draw.io, or manual editor changes.
-- Preserve manual edits. Refresh stale state before editing and prefer small, targeted changes.
-- Save editable output under the user's current project in `diagrams/` with a descriptive slug.
-- Do not overwrite an existing file. Append `-v2`, `-v3`, and so on.
-- Validate the exported `.drawio` file. Attempt at most two repair loops for critical errors, then report unresolved issues honestly.
-- Do not claim a preview, edit, export, or validation succeeded without tool output that proves it.
+Classify the request before drawing:
 
-## 1. Detect the mode
+- **New or material rebuild:** use the planning and three-candidate flow below.
+- **Small incremental edit:** load/read the existing diagram, preserve unrelated manual content, modify only the requested elements, then regenerate the final preview and files. Skip candidate selection.
 
-Choose exactly one starting mode:
+## New and material rebuild flow
 
-- **Create**: the user describes a new diagram in natural language or structured text.
-- **Edit**: the user supplies an existing `.drawio` file or asks to continue a diagram already loaded in the session.
-- **Image reference**: the user supplies a screenshot, sketch, or reference image and the host can inspect it.
+This is the planning phase for a new diagram or material rebuild.
 
-If image inspection is unavailable, ask for a text description. Do not pretend to have read the image. Complex PDF and Word extraction is outside v0.1; ask the user for structured text.
+1. **Plan.** In a host with non-mutating Plan Mode, begin there: clarify the goal, audience, entities, relationships, detail, page plan, and constraints. Then switch to Default mode to render and write candidate files. If the host cannot switch modes, perform the equivalent internal planning step. Planning is mandatory.
+2. **Clarify.** Reuse supplied facts. Ask one question at a time and ask a maximum of five essential questions. Present a 5-8-line diagram brief and wait for the user's confirmation.
+3. **Render exactly three candidates.** Use the shared specification and renderer to create three real SVG files under `diagrams/<slug>/candidates/`. Keep core business content the same, while changing both structure and style. Each candidate must have a name, suitable scenario, and one tradeoff. Display all three SVGs directly in the conversation.
+4. **Pause for selection.** The user must choose 1, 2, or 3, or request a candidate adjustment. Do not create the formal final diagram before a selection. A request to adjust restarts candidate rendering with exactly three candidates.
+5. **Generate the final diagram.** Apply the selected direction through one specification. Use `writeDiagramArtifacts` or the equivalent CLI; it writes the SVG and `.drawio` together, validates the XML, and uses `-v2`, `-v3`, and later suffixes when files already exist.
 
-## 2. Recommend before interviewing
+## Visual-first final handoff
 
-Extract the goal, audience, entities, relationships, desired detail, and constraints already present. Score catalog entries using their signals and suitability guidance.
+Always deliver the formal result in this order:
 
-Offer two or three options in this compact form:
+1. Embed the final SVG preview in the response first: `![Diagram name](absolute/path/to/diagram.svg)`.
+2. State the diagram name, structure, style, page count, and Draw.io validation result.
+3. Provide a local `.drawio` edit link: `[编辑本地图表](absolute/path/to/diagram.drawio)` (or the user's language) beneath the preview.
+4. Provide `在 Draw.io 在线编辑` as the generated diagrams.net edit URL (`#create=`). The URL is created by Node's `zlib.deflateRawSync()` and is a link only; it does not launch a browser or MCP session. If it exceeds the safe length limit, give the local link and explain that an explicit MCP live session is available.
 
-1. **Structure + style** — why it fits; likely layout; one tradeoff.
-2. **Structure + style** — why it fits; likely layout; one tradeoff.
-3. Optional third option only when it is genuinely distinct.
+Do not make a source path the main result, and do not provide only a `.drawio` file. The default output names are:
 
-Put the best recommendation first. If no catalog entry fits, say so and propose a custom layout using the nearest family rather than fetching an online template.
+```text
+diagrams/<slug>/<slug>.svg
+diagrams/<slug>/<slug>.drawio
+diagrams/<slug>/candidates/01-<direction>.svg
+diagrams/<slug>/candidates/02-<direction>.svg
+diagrams/<slug>/candidates/03-<direction>.svg
+```
 
-## 3. Clarify adaptively
+## Shared renderer contract
 
-After selection, identify only missing information that would materially change the diagram. Ask one question at a time in this priority order:
+Read `references/diagram-spec.md`. Build one spec containing pages, groups/swimlanes, nodes, edges, labels, coordinates, structure, and style. The renderer must produce both primary artifacts from that same spec. SVG must contain `<title>`, `<desc>`, `role="img"`, and a resolving `aria-labelledby`. Run the installed validator against the generated `.drawio`; repair critical errors locally for at most two repair loops and report remaining warnings honestly.
 
-1. Intended decision or message.
-2. Audience and presentation context.
-3. Required nodes, actors, systems, or milestones.
-4. Relationships, sequence, ownership, or boundaries.
-5. Detail level, page, layout, and brand constraints.
+Example command for a final artifact:
 
-Stop early when enough information is available. Never exceed five questions. For a complete prompt, proceed directly to the brief.
+```text
+node "<skill-directory>/scripts/render-diagram.mjs" --spec <spec.json> --output-dir diagrams
+```
 
-## 4. Confirm the brief
+Resolve `<skill-directory>` as the absolute skill directory containing this loaded `SKILL.md`; never assume the user's current project contains the installed skill. The renderer does not start a browser and does not call MCP.
 
-Write a 5–8-line diagram brief covering:
+## Explicit MCP live session only
 
-- Goal and audience.
-- Selected structure and style.
-- Main content and relationships.
-- Layout direction and grouping.
-- Page plan.
-- Language and label conventions.
-- Output filename and optional exports.
+Use MCP only when the user asks for a live Draw.io session, in-app inspection, or manual editor interaction. Starting an MCP session can open Draw.io; that is intentionally separate from Codex-only rendering and the click-to-open online URL.
 
-Wait for the user's confirmation. Treat corrections as changes to the brief, not permission to generate until the revised brief is confirmed.
+For a new live diagram: `start_session` → `create_new_diagram` → `export_diagram`.
 
-## 5. Execute the selected output mode
+For an existing live diagram: `start_session` → `load_diagram` → `get_diagram` → `edit_diagram` → `export_diagram`.
 
-### Codex-only mode (default)
+After loading, `get_diagram` is mandatory before the first edit. Use `list_pages` optionally when page selection is uncertain. Use `add_page`, `rename_page`, or `delete_page` for page operations; never use `create_new_diagram` to add a page. Preserve manual edits and do not overwrite existing files.
 
-1. Determine a free output path under `diagrams/<descriptive-slug>.drawio`; never overwrite an existing file.
-2. Build the complete Draw.io XML in the workspace with stable meaningful IDs and the selected structure and style.
-3. For an existing diagram, read the current file before making the smallest targeted edit and preserve unrelated manual content.
-4. Run the installed validator against the output.
-5. Repair critical validation errors locally, up to two loops, then report any unresolved issue.
+## Safe questions and validation
 
-Do not call `start_session`, `create_new_diagram`, `load_diagram`, or any other MCP tool in this mode. Report the editable file path and validation result directly.
-
-### Preview mode (explicit opt-in)
-
-Enter preview mode only when the user explicitly requests a live preview, Draw.io editing, visual inspection, or a manual adjustment. Then use the MCP sequence below.
-
-For a new diagram, use this order:
-
-`start_session` → `create_new_diagram` → `export_diagram`
-
-For an existing diagram, use this order:
-
-`start_session` → `load_diagram` → `get_diagram` → `edit_diagram` → `export_diagram`
-
-After loading, `get_diagram` is mandatory before the first edit. Call `list_pages` optionally before `get_diagram` when page selection is uncertain.
-
-For a follow-up in an active session, call `get_diagram` first whenever node IDs or state may be stale, then call `edit_diagram` with the smallest safe changes.
-
-Use `add_page`, `rename_page`, or `delete_page` for page operations. Never use `create_new_diagram` to add a page. Creating a new diagram replaces the document.
-
-Build semantic groups before details, use stable meaningful IDs, keep edge labels concise, and avoid crossing connectors when a small layout change can prevent them.
-
-## 6. Export safely
-
-In Codex-only mode, the editable source is written directly to `diagrams/<descriptive-slug>.drawio`. In preview mode, export the editable source through MCP to the same non-overwriting path. Export PNG or SVG only when requested.
-
-If the MCP cannot open a browser automatically, return the session URL when one is supplied. If the MCP is missing or disabled, stop and explain how to install or enable this plugin; do not fabricate output.
-
-## 7. Validate and repair
-
-Run:
+- Follow the user's language for questions, labels, brief, and handoff.
+- Default to one page; propose additional pages only when complexity requires them and wait for approval.
+- Keep stable meaningful IDs, semantic groups, concise edge labels, and readable routing.
+- Validate with:
 
 ```text
 node "<skill-directory>/scripts/validate-drawio.mjs" <path-to-drawio>
 ```
 
-Resolve `<skill-directory>` as the absolute skill directory that contains the loaded `SKILL.md`. Do not resolve the validator relative to the user's project because installed plugins live outside that project.
-
-Treat malformed XML, duplicate IDs, missing references, missing geometry, invalid roots, and invalid coordinates as critical. Treat density and likely overlap as warnings unless they make the result unreadable.
-
-For a critical result, inspect the current diagram, make targeted repairs with `edit_diagram`, re-export, and re-run validation. Stop after two repair loops. Show remaining warnings and errors in the handoff.
-
-## 8. Handoff
-
-Report:
-
-- Selected structure and style.
-- Page count and editable `.drawio` path.
-- Preview/session status.
-- Requested PNG or SVG paths.
-- Validation result and unresolved warnings.
-- One concise invitation for a follow-up edit.
-
-Do not submit, publish, or upload the user's diagram elsewhere without explicit authorization.
+- Treat malformed XML, duplicate IDs, missing references/geometry, invalid roots, and invalid coordinates as critical. Never claim success without the validator output.
+- Do not submit, publish, or upload a diagram elsewhere without explicit authorization.
