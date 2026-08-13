@@ -88,6 +88,8 @@ test("candidate writer requires exactly three distinct structure and style direc
       "03-structure-3.svg",
     ]);
     await assert.rejects(() => writeCandidateSet(candidates.slice(0, 2), root), /exactly three/);
+    const second = await writeCandidateSet(candidates, root);
+    assert.match(path.basename(second[0].file), /01-structure-1-v2\.svg$/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

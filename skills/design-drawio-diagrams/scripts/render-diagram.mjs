@@ -146,6 +146,18 @@ async function uniqueBaseName(root, slug) {
   }
 }
 
+async function uniqueFilePath(root, stem, extension) {
+  for (let version = 1; ; version += 1) {
+    const suffix = version === 1 ? "" : `-v${version}`;
+    const file = path.join(root, `${stem}${suffix}${extension}`);
+    try {
+      await readFile(file);
+    } catch {
+      return file;
+    }
+  }
+}
+
 export async function writeDiagramArtifacts(spec, outputRoot) {
   validateSpec(spec);
   const root = path.join(outputRoot, spec.slug);
@@ -171,7 +183,7 @@ export async function writeCandidateSet(specs, outputRoot) {
   for (const [index, spec] of specs.entries()) {
     validateSpec(spec);
     const direction = safeId(spec.structure.id);
-    const file = path.join(root, `${String(index + 1).padStart(2, "0")}-${direction}.svg`);
+    const file = await uniqueFilePath(root, `${String(index + 1).padStart(2, "0")}-${direction}`, ".svg");
     await writeFile(file, renderSvg(spec), "utf8");
     result.push({ ...spec, file });
   }
@@ -196,4 +208,3 @@ async function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]?.replaceAll("\\", "/")}`) await main();
-
